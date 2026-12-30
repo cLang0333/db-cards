@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>数据库期末速通卡</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="数据库速通" />
+  <meta name="theme-color" content="#1d4ed8" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png" />
+  <link rel="icon" type="image/png" href="./icon-180.png" />
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --soft: #f8fafc;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-soft: rgba(37, 99, 235, 0.12);
+      --green: #059669;
+      --green-soft: rgba(5, 150, 105, 0.13);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.14);
+      --red: #dc2626;
+      --red-soft: rgba(220, 38, 38, 0.12);
+      --code-bg: #0f172a;
+      --code-text: #e2e8f0;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+    }
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --card: #131c31;
+      --soft: #1b2742;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #263554;
+      --primary: #60a5fa;
+      --primary-soft: rgba(96, 165, 250, 0.16);
+      --green: #34d399;
+      --green-soft: rgba(52, 211, 153, 0.16);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.16);
+      --red: #f87171;
+      --red-soft: rgba(248, 113, 113, 0.16);
+      --code-bg: #070c17;
+      --code-text: #e2e8f0;
+      --shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+      font-size: 15px; line-height: 1.55;
+      overscroll-behavior-y: none;
+    }
+    body {
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: calc(74px + env(safe-area-inset-bottom));
+      min-height: 100vh;
+    }
+    .app-wrap { max-width: 520px; margin: 0 auto; padding: 10px 14px 18px; }
+
+    /* Header */
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 6px 2px 10px; position: sticky; top: env(safe-area-inset-top);
+      background: var(--bg); z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 9px; }
+    .brand img { width: 32px; height: 32px; border-radius: 8px; }
+    .brand h1 { font-size: 17px; margin: 0; font-weight: 800; letter-spacing: -0.2px; }
+    .brand .sub { font-size: 11px; color: var(--muted); }
+    .top-actions { display: flex; align-items: center; gap: 8px; }
+    .icon-btn {
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+      border-radius: 10px; height: 34px; padding: 0 10px; font-size: 13px; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 4px; cursor: pointer;
+    }
+
+    /* Install Banner */
+    .install-banner {
+      background: linear-gradient(135deg, #1d4ed8, #0284c7);
+      color: #fff; border-radius: 14px; padding: 11px 13px; margin-bottom: 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      font-size: 12.5px; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.25);
+    }
+    .install-banner button {
+      background: rgba(255,255,255,0.2); border: none; color: #fff;
+      border-radius: 8px; padding: 4px 9px; font-size: 12px; font-weight: 700; cursor: pointer; flex-shrink: 0;
+    }
+
+    /* Scrollable pills */
+    .pills {
+      display: flex; gap: 7px; overflow-x: auto; padding: 2px 0 10px;
+      scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    }
+    .pills::-webkit-scrollbar { display: none; }
+    .pill {
+      flex-shrink: 0; border: 1px solid var(--border); background: var(--card); color: var(--text);
+      padding: 6px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700; cursor: pointer;
+      transition: all 0.15s;
+    }
+    .pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .pill.done-dot::after { content: " ✓"; color: var(--green); }
+    .pill.active.done-dot::after { color: #bbf7d0; }
+
+    /* Cards */
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 18px; padding: 16px; box-shadow: var(--shadow);
+      margin-bottom: 12px;
+    }
+    .badge {
+      display: inline-block; padding: 3px 9px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 800;
+    }
+    .b-blue { background: var(--primary-soft); color: var(--primary); }
+    .b-green { background: var(--green-soft); color: var(--green); }
+    .b-amber { background: var(--amber-soft); color: var(--amber); }
+    .b-red { background: var(--red-soft); color: var(--red); }
+
+    .card-title { font-size: 19px; font-weight: 800; margin: 8px 0 4px; }
+    .one-liner {
+      background: var(--primary-soft); border-left: 3.5px solid var(--primary);
+      padding: 9px 11px; border-radius: 8px; font-size: 13.5px; font-weight: 600;
+      margin: 10px 0 12px;
+    }
+    .step-list { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+    .step-item {
+      background: var(--soft); border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px 12px; font-size: 13.5px;
+    }
+    .step-item strong { display: block; margin-bottom: 2px; font-size: 14px; }
+
+    pre.code {
+      background: var(--code-bg); color: var(--code-text);
+      padding: 12px 13px; border-radius: 12px; overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px; line-height: 1.6; margin: 8px 0; white-space: pre-wrap; word-break: break-word;
+    }
+    code.inl {
+      background: var(--soft); border: 1px solid var(--border);
+      padding: 1px 5px; border-radius: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px; font-weight: 700;
+    }
+    .hl-amber { color: #fbbf24; font-weight: 700; }
+    .hl-green { color: #34d399; font-weight: 700; }
+    .hl-blue { color: #60a5fa; font-weight: 700; }
+    .hl-red { color: #f87171; font-weight: 700; }
+
+    .sec-label {
+      font-size: 12px; font-weight: 800; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.4px; margin: 14px 0 6px;
+    }
+
+    /* Interactive reveal / buttons */
+    .btn-row { display: flex; gap: 9px; margin-top: 12px; }
+    .btn {
+      flex: 1; border: none; border-radius: 12px; padding: 11px 12px;
+      font-size: 14px; font-weight: 700; cursor: pointer; text-align: center;
+      transition: transform 0.08s, opacity 0.15s;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-soft { background: var(--soft); color: var(--text); border: 1px solid var(--border); }
+    .btn-green { background: var(--green); color: #fff; }
+    .btn-red { background: var(--red-soft); color: var(--red); border: 1px solid var(--red); }
+    .btn-amber { background: var(--amber-soft); color: var(--amber); border: 1px solid var(--amber); }
+
+    .reveal-box {
+      background: var(--soft); border: 1.5px dashed var(--border);
+      border-radius: 12px; padding: 12px; margin-top: 10px; font-size: 13.5px;
+    }
+    .reveal-box.shown {
+      border-style: solid; border-color: var(--green); background: var(--green-soft);
+    }
+
+    /* Example tabs inside a card */
+    .mini-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+    .mini-tab {
+      border: 1px solid var(--border); background: var(--soft); color: var(--text);
+      padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .mini-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    /* MCQ options */
+    .mcq-stem { font-size: 15.5px; font-weight: 700; margin: 10px 0 14px; line-height: 1.6; }
+    .opt-btn {
+      width: 100%; text-align: left; display: flex; align-items: flex-start; gap: 10px;
+      background: var(--soft); border: 1.5px solid var(--border); color: var(--text);
+      border-radius: 12px; padding: 11px 12px; margin-bottom: 9px;
+      font-size: 14px; line-height: 1.5; cursor: pointer; transition: all 0.12s;
+    }
+    .opt-key {
+      flex-shrink: 0; width: 24px; height: 24px; border-radius: 7px;
+      background: var(--card); border: 1px solid var(--border);
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 12.5px; font-weight: 800;
+    }
+    .opt-btn.correct { background: var(--green-soft); border-color: var(--green); }
+    .opt-btn.correct .opt-key { background: var(--green); color: #fff; border-color: var(--green); }
+    .opt-btn.wrong { background: var(--red-soft); border-color: var(--red); }
+    .opt-btn.wrong .opt-key { background: var(--red); color: #fff; border-color: var(--red); }
+
+    /* Toggle bar */
+    .mode-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      margin-bottom: 10px; flex-wrap: wrap;
+    }
+    .seg {
+      display: inline-flex; background: var(--card); border: 1px solid var(--border);
+      border-radius: 10px; padding: 3px;
+    }
+    .seg button {
+      border: none; background: transparent; color: var(--muted);
+      padding: 5px 11px; border-radius: 7px; font-size: 12.5px; font-weight: 700; cursor: pointer;
+    }
+    .seg button.active { background: var(--primary); color: #fff; }
+
+    /* Pitfall list */
+    .pit-item {
+      display: flex; align-items: flex-start; gap: 11px;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 13px; margin-bottom: 10px; cursor: pointer;
+      box-shadow: var(--shadow);
+    }
+    .pit-item.checked { opacity: 0.62; border-color: var(--green); }
+    .pit-chk {
+      flex-shrink: 0; width: 22px; height: 22px; border-radius: 7px;
+      border: 2px solid var(--border); display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 900; margin-top: 2px;
+    }
+    .pit-item.checked .pit-chk { background: var(--green); border-color: var(--green); color: #fff; }
+    .pit-title { font-weight: 800; font-size: 14.5px; margin-bottom: 3px; }
+    .pit-desc { font-size: 13px; color: var(--muted); }
+
+    /* Bottom Navigation Bar */
+    .bottom-nav {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+      background: var(--card); border-top: 1px solid var(--border);
+      display: flex; justify-content: space-around;
+      padding: 7px 6px calc(7px + env(safe-area-inset-bottom));
+      box-shadow: 0 -4px 18px rgba(15, 23, 42, 0.06);
+    }
+    .nav-btn {
+      flex: 1; border: none; background: transparent; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      font-size: 11px; font-weight: 700; cursor: pointer; padding: 2px 0;
+    }
+    .nav-btn .ico { font-size: 20px; line-height: 1.15; }
+    .nav-btn.active { color: var(--primary); }
+
+    /* Progress bar */
+    .prog-track {
+      height: 6px; background: var(--border); border-radius: 999px; overflow: hidden; margin: 8px 0;
+    }
+    .prog-fill { height: 100%; background: var(--green); transition: width 0.25s; }
+
+    /* Table compact */
+    .mini-table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin: 8px 0; }
+    .mini-table th, .mini-table td {
+      border: 1px solid var(--border); padding: 6px 8px; text-align: left;
+    }
+    .mini-table th { background: var(--soft); font-weight: 800; }
+
+    .muted { color: var(--muted); font-size: 12.5px; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app-wrap">
+    <header class="topbar">
+      <div class="brand">
+        <img src="./icon-180.png" alt="DB" />
+        <div>
+          <h1>数据库期末速通卡</h1>
+          <div class="sub" id="top-stats">随时刷 · 离线可用</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="icon-btn" id="theme-btn" type="button">🌙</button>
+      </div>
+    </header>
+
+    <div class="install-banner hidden" id="install-banner">
+      <div><strong>📲 放到手机桌面：</strong>Safari 点底部「分享」→「添加到主屏幕」，秒变离线复习 App！</div>
+      <button type="button" id="close-banner">知道了</button>
+    </div>
+
+    <!-- VIEW 1: 速通卡 -->
+    <section id="view-cards"></section>
+
+    <!-- VIEW 2: 主观抽查 -->
+    <section id="view-drill" class="hidden"></section>
+
+    <!-- VIEW 3: 刷选择题 -->
+    <section id="view-mcq" class="hidden"></section>
+
+    <!-- VIEW 4: 避坑清单 -->
+    <section id="view-pit" class="hidden"></section>
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="cards" type="button"><span class="ico">🃏</span>速通卡</button>
+    <button class="nav-btn" data-tab="drill" type="button"><span class="ico">⚡</span>主观抽查</button>
+    <button class="nav-btn" data-tab="mcq" type="button"><span class="ico">📝</span>刷选择题</button>
+    <button class="nav-btn" data-tab="pit" type="button"><span class="ico">🚨</span>考前避坑</button>
+  </nav>
+
+<script>
+(() => {
+  // ===== Persistent State =====
+  const LS_KEY = 'db_cards_state_v1';
+  const defaultState = {
+    tab: 'cards',
+    cardIdx: 0,
+    erExIdx: 0,
+    cardsDone: {},
+    drillCat: 'all',
+    drillIdx: 0,
+    drillMastered: {},
+    drillWeak: {},
+    mcqCat: 'mock',
+    mcqMode: 'quiz', // quiz | cram
+    mcqIdx: 0,
+    mcqShuffle: false,
+    mcqRight: {},
+    mcqWrong: {},
+    pitDone: {},
+    theme: ''
+  };
+  let S = Object.assign({}, defaultState, JSON.parse(localStorage.getItem(LS_KEY) || '{}'));
+  const save = () => localStorage.setItem(LS_KEY, JSON.stringify(S));
+
+  // Theme init
+  const sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const applyTheme = () => {
+    const dark = S.theme ? S.theme === 'dark' : sysDark;
+    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    document.getElementById('theme-btn').textContent = dark ? '☀️' : '🌙';
+  };
+  applyTheme();
+  document.getElementById('theme-btn').onclick = () => {
+    const cur = document.documentElement.getAttribute('data-theme');
+    S.theme = cur === 'dark' ? 'light' : 'dark';
+    save(); applyTheme();
+  };
+
+  // Install banner (show only when not standalone)
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+  if (!isStandalone && !sessionStorage.getItem('hide_install')) {
+    document.getElementById('install-banner').classList.remove('hidden');
+  }
+  document.getElementById('close-banner').onclick = () => {
+    document.getElementById('install-banner').classList.add('hidden');
+    sessionStorage.setItem('hide_install', '1');
+  };
+
+  // Register Service Worker for offline PWA
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+
+  // ===== DATA 1: 7 Core Cheat-Sheet Cards =====
+  const ER_EXAMPLES = [
+    {
+      name: '商店—商品—职工',
+      rules: '① 商店销售多种商品，商品在多商店卖（带：月销售量）→ <b>m:n</b><br>② 商店聘多名职工，职工只在一商店干（带：聘期、月薪）→ <b>商店 1 : n 职工</b>',
+      tables: `1. 商店(商店编号, 商店名, 地址) — 主码:商店编号；外码:无
+2. 商品(商品编号, 商品名, 规格, 单价) — 主码:商品编号；外码:无
+3. 职工(职工编号, 姓名, 性别, 业绩, 商店编号, 聘期, 月薪)
+   — 主码:职工编号；外码:商店编号(参照商店)
+4. 销售(商店编号, 商品编号, 月销售量)
+   — 主码:(商店编号,商品编号)；外码:商店编号、商品编号`
+    },
+    {
+      name: '旅行社 (模拟8-7)',
+      rules: '① 一条线路含多景点，一景点属多线路 → <b>m:n</b>（新建「组成」表）<br>② 一线路配多导游，一导游只管一线路 → <b>线路 1 : n 导游</b><br>③ 一线路开多团队，一团队只走一线路 → <b>线路 1 : n 团队</b>',
+      tables: `1. 景点(景点编号, 景点名称, 地点, 景点描述) — 主码:景点编号；外码:无
+2. 线路(线路编号, 线路名称, 线路描述) — 主码:线路编号；外码:无
+3. 导游(工号, 姓名, 等级, 线路编号) — 主码:工号；外码:线路编号
+4. 团队(团队编号, 人数, 开始日期, 截止日期, 线路编号)
+   — 主码:团队编号；外码:线路编号
+5. 组成(景点编号, 线路编号)
+   — 主码:(景点编号,线路编号)；外码:景点编号、线路编号`
+    },
+    {
+      name: '工厂—产品—职工',
+      rules: '① 工厂生产多种产品，产品多厂生产（带：计划数量）→ <b>m:n</b><br>② 工厂聘多名职工，职工只在一厂干（带：聘期、工资）→ <b>工厂 1 : n 职工</b>',
+      tables: `1. 工厂(工厂编号, 厂名, 地址) — 主码:工厂编号；外码:无
+2. 产品(产品编号, 产品名, 规格) — 主码:产品编号；外码:无
+3. 职工(职工号, 姓名, 技术等级, 工厂编号, 聘期, 工资)
+   — 主码:职工号；外码:工厂编号(参照工厂)
+4. 生产(工厂编号, 产品编号, 计划数量)
+   — 主码:(工厂编号,产品编号)；外码:工厂编号、产品编号`
+    }
+  ];
+
+  const CARDS = [
+    {
+      id: 'er', tab: '① E-R图 14分', pts: '主观头号大题 · 14分', badge: 'b-blue',
+      title: 'E-R 图填空 + 转关系模式',
+      oneLiner: '判几对几：「按住左边1个，问能配几个右，数字写右头」；转表：「1:n 塞多端，m:n 建新表」。',
+      steps: [
+        ['第 1 步 · 抄长方形', '每个实体先抄成 1 张表，下划线属性就是主码。'],
+        ['第 2 步 · 遇到 1 : n（不建新表！）', '把 1 端的主码 + 菱形自带属性，直接塞进 <b>n（多）端</b>表里当外码！'],
+        ['第 3 步 · 遇到 m : n（必建新表！）', '新建 1 张表放 <b>(两端主码 + 菱形属性)</b>；两端主码合起来当主码，且各自都是外码！'],
+        ['补充 · 遇到 1 : 1', '不建新表，任选一方把对方主码塞进来当外码即可。']
+      ],
+      template: `(1) 1端表(主码, 属性...) —— 主码：XX；外码：无
+(2) n端表(主码, 属性..., 1端主码, 联系属性)
+    —— 主码：XX；外码：1端主码(参照1端表)
+(3) m:n新表(A主码, B主码, 联系属性)
+    —— 主码：(A主码, B主码)；外码：A主码、B主码`,
+      hasErExamples: true
+    },
+    {
+      id: 'nf', tab: '② 范式 10分', pts: '主观第二大题 · 10分', badge: 'b-amber',
+      title: '函数依赖 + 拆成 2NF / 3NF',
+      oneLiner: '先写箭头 → 再找没在右边的拼主码 → 第一刀踢“只靠一半”(2NF) → 第二刀剪“接力赛”(3NF)。',
+      steps: [
+        ['第 1 步 · 写箭头 & 找主码', '把所有<strong>从未出现在箭头右边</strong>的属性全找出来，拼一起就是主码（千万别漏字母！如 CE）。'],
+        ['第 2 步 · 升 2NF（消部分函数依赖）', '主码是两列拼的 (A,B)，若某列只靠一半（如 B→D）就能推出 → 写“存在<strong>部分函数依赖</strong>，不是2NF”，把 B 和它推出的列单拆一表！'],
+        ['第 3 步 · 升 3NF（消传递函数依赖）', '发现接力赛 <b>A → B → C</b> → 写“存在<strong>传递函数依赖</strong>，不是3NF”，从中间剪开，接力棒 B 两边各留一份！']
+      ],
+      template: `【中文版 8-52 模板】
+(1) 函数依赖：(职工名,项目名)->工资；项目名->部门名；部门名->部门经理
+    主码：(职工名, 项目名)
+(2) 部门名、部门经理对主码存在部分函数依赖，故不是2NF。
+    2NF：R1(项目名, 部门名, 部门经理)，R2(职工名, 项目名, 工资)
+(3) R1中存在 项目名->部门名->部门经理 的传递函数依赖，故不是3NF。
+    3NF：R11(项目名, 部门名)，R12(部门名, 部门经理)，R2(职工名, 项目名, 工资)
+
+【字母版防坑示范】R(A,B,C,D,E)，F={A->B, CE->A, E->D}
+主码：(C, E)（C和E都在右边没出现！）
+部分依赖：E->D；传递依赖：CE->A->B
+最终3NF（用逗号，5个字母一个不能丢！）：
+R1(E, D)，R2(C, E, A)，R3(A, B)`
+    },
+    {
+      id: 'grant', tab: '③ 授权 6分', pts: '第4章安全性 · 6分', badge: 'b-green',
+      title: 'GRANT 授权与角色控制',
+      oneLiner: '死背 4 句！两张表分两条写；给用户传权用 GRANT OPTION，给角色传权用 ADMIN OPTION！',
+      steps: [
+        ['表级全权限 + 可转授', '<code class="inl">GRANT ALL ON 表名 TO 用户 WITH GRANT OPTION;</code>（两个表就写两条！）'],
+        ['查 + 改指定列', '<code class="inl">GRANT SELECT, UPDATE(列名) ON 表名 TO 用户;</code>'],
+        ['把权限给角色', '<code class="inl">GRANT SELECT, UPDATE ON 表名 TO 角色RA;</code>'],
+        ['把角色给用户 + 可转授', '<code class="inl">GRANT 角色RA TO 用户 WITH ADMIN OPTION;</code>'],
+        ['回收权限（如果考）', '把 GRANT 换 <code class="inl">REVOKE</code>，TO 换 <code class="inl">FROM</code>！']
+      ],
+      template: `-- (1) 给 UA 两个表全部权限并可再授权
+GRANT ALL ON 学生 TO UA WITH GRANT OPTION;
+GRANT ALL ON 班级 TO UA WITH GRANT OPTION;
+
+-- (2) 给 UB 查看权 + 家庭住址更新权
+GRANT SELECT, UPDATE(家庭住址) ON 学生 TO UB;
+
+-- (3) 查/改权限给角色 RA
+GRANT SELECT, UPDATE ON 学生 TO RA;
+
+-- (4) 角色 RA 给 UA 并可继续授给其他角色
+GRANT RA TO UA WITH ADMIN OPTION;`
+    },
+    {
+      id: 'cons', tab: '④ 约束级联 5分', pts: '第5章完整性 · 5分', badge: 'b-blue',
+      title: '建表三约束 + 改外码级联',
+      oneLiner: '建表按行抄列+主码+CHECK+外码；改级联固定 2 步：先 DROP 旧约束名，再 ADD 新约束名+级联！',
+      steps: [
+        ['① 主码', '列名 类型 <code class="inl">PRIMARY KEY</code>'],
+        ['② 自定义约束 (CHECK)', '列名 类型 <code class="inl">CONSTRAINT 约束名 CHECK(条件)</code>（不得超过60写 <code class="inl">&lt;=60</code>）'],
+        ['③ 参照完整性 (外码)', '<code class="inl">CONSTRAINT 约束名 FOREIGN KEY(本表列) REFERENCES 别人表(别人列)</code>'],
+        ['④ 修改外码级联 (8-32)', '先 <code class="inl">DROP FOREIGN KEY C3;</code> 再 <code class="inl">ADD CONSTRAINT C3 ... ON UPDATE CASCADE ON DELETE CASCADE;</code>']
+      ],
+      template: `-- 模板1：建表带三约束 (8-31)
+CREATE TABLE EMP (
+  Empno INT(4) PRIMARY KEY,
+  Ename VARCHAR(10),
+  Age INT(2) CONSTRAINT a1 CHECK(Age <= 60),
+  Job VARCHAR(9),
+  Sal NUMERIC(7,2),
+  Deptno INT(2),
+  CONSTRAINT a2 FOREIGN KEY(Deptno) REFERENCES DEPT(Deptno)
+);
+
+-- 模板2：删旧约束 + 重加级联 (8-32)
+ALTER TABLE 项目 DROP FOREIGN KEY C3;
+ALTER TABLE 项目 ADD CONSTRAINT C3
+FOREIGN KEY(负责人编号) REFERENCES 研究人员(人员编号)
+ON UPDATE CASCADE
+ON DELETE CASCADE;
+-- 变式：拒绝=NO ACTION，置空=SET NULL`
+    },
+    {
+      id: 'trig', tab: '⑤ 触发器 5分', pts: '第5章触发器 · 5分', badge: 'b-red',
+      title: 'CREATE TRIGGER 固定 4 行',
+      oneLiner: '永远 4 行！插入新行用 NEW.列，删除旧行必须用 OLD.列！',
+      steps: [
+        ['第 1 行 · 起名', '<code class="inl">CREATE TRIGGER 触发器名</code>'],
+        ['第 2 行 · 时机+动作+表', '<code class="inl">BEFORE/AFTER  INSERT/UPDATE/DELETE  ON 表名</code>（之前=BEFORE，之后=AFTER）'],
+        ['第 3 行 · 死背不动', '<code class="inl">FOR EACH ROW</code>'],
+        ['第 4 行 · 自动执行的 SQL', '写日志用 <code class="inl">current_user, current_timestamp</code>；联动改表：新增用 <code class="inl">NEW.列</code>，删除用 <code class="inl">OLD.列</code>！']
+      ],
+      template: `-- 考法A：插入前自动写日志 (模拟卷 8-4)
+CREATE TRIGGER audit_student
+BEFORE INSERT ON student
+FOR EACH ROW
+INSERT INTO student_log VALUES(current_user, current_timestamp);
+
+-- 考法B：插入后人数 +1（用 NEW.列）
+CREATE TRIGGER student_count
+AFTER INSERT ON student
+FOR EACH ROW
+UPDATE stu_num SET Num = Num + 1 WHERE sdept = NEW.sdept;
+
+-- 考法C：删除后人数 -1（千万用 OLD.列！！）
+CREATE TRIGGER student_delete
+AFTER DELETE ON student
+FOR EACH ROW
+UPDATE stu_num SET Num = Num - 1 WHERE sdept = OLD.sdept;`
+    },
+    {
+      id: 'ra', tab: '⑥ 关系代数 5分', pts: '第2章关系代数 · 5分', badge: 'b-amber',
+      title: '关系代数（千万别写 SQL！）',
+      oneLiner: '把 SQL 套娃成符号：最里面放表(或 ⨝ 连接) → 中间 σ 挑行 → 最外面 π 挑列！',
+      steps: [
+        ['挑列 (SELECT)', '<code class="inl">π 列1, 列2 ( ... )</code> — 包在最外层'],
+        ['挑行 (WHERE)', '<code class="inl">σ 条件 ( ... )</code> — AND 写 <code class="inl">∧</code>，OR 写 <code class="inl">∨</code>，字符用英文单引号 <code class="inl">\'J1\'</code>'],
+        ['跨表连接', '<code class="inl">表1 ⨝ 表2</code> — 放最里面括号，不用写 ON'],
+        ['看到“没有 / 未选”', '用减号 <code class="inl">－</code>：全部人 － 选了的人'],
+        ['看到“全部 / 所有”', '用除号 <code class="inl">÷</code>：<code class="inl">π 谁,什么(表) ÷ π 什么(条件)</code>']
+      ],
+      template: `① 单表 (模拟8-1)：求供应 J1 零件 P1 的 SNO
+   πSNO(σJNO='J1'∧PNO='P1'(SPJ))
+
+② 跨表连接 (⨝)：求供应 J1 红色零件的 SNO
+   πSNO(σJNO='J1'∧COLOR='红'(SPJ ⨝ P))
+
+③ 差运算 (－)：求没有用天津红零件的工程 JNO
+   πJNO(J) － πJNO(σCITY='天津'∧COLOR='红'(S ⨝ SPJ ⨝ P))
+
+④ 除运算 (÷)：求至少用了 S1 全部零件的工程 JNO
+   πJNO,PNO(SPJ) ÷ πPNO(σSNO='S1'(SPJ))`
+    },
+    {
+      id: 'sql', tab: '⑦ SQL词典 35分', pts: 'SQL 编程大题 · 35分', badge: 'b-green',
+      title: 'SQL 增删改查 + 视图速查',
+      oneLiner: '写完必查 3 件事：英文分号逗号、表名大小写(SC/Student)、左连计数用 COUNT(右表.列)！',
+      steps: [
+        ['5 大聚合函数', '<code class="inl">COUNT(*)</code>计数 / <code class="inl">COUNT(DISTINCT 列)</code>去重人数 / <code class="inl">AVG()</code>平均 / <code class="inl">SUM()</code>求和 / <code class="inl">MAX()</code> / <code class="inl">MIN()</code>'],
+        ['分组 + 排序', '<code class="inl">GROUP BY 分组列 HAVING 聚合条件 ORDER BY 列 DESC/ASC</code>（ASC升序, DESC降序）'],
+        ['模糊 & 范围', '姓张：<code class="inl">LIKE \'张%\'</code>；范围：<code class="inl">BETWEEN 85 AND 90</code>；空值：<code class="inl">IS NULL</code>'],
+        ['左连接 + 0计数', '<code class="inl">FROM 供应商 LEFT JOIN 订单 ON ...</code>，SELECT 用 <b>左表.Sid</b>，计数用 <b>COUNT(右表.Sid)</b>'],
+        ['比所有都高 / 全部', '比所有都高：<code class="inl">&gt; ALL(子查询)</code>；包含所有：双重 <code class="inl">NOT EXISTS</code>'],
+        ['增 / 改 / 删 / 视图', '增：<code class="inl">INSERT INTO 表 VALUES(...)</code><br>改：<code class="inl">UPDATE 表 SET 列=值 WHERE 条件</code><br>删：<code class="inl">DELETE FROM 子表 WHERE ...; DELETE FROM 父表 WHERE ...;</code><br>视图：<code class="inl">CREATE VIEW 视图名(列1,列2) AS SELECT ...;</code>']
+      ],
+      template: `-- 模拟卷 10-5 视图高分样板：
+CREATE VIEW PerView(专业名, 修课人数, 平均成绩) AS
+SELECT major, COUNT(DISTINCT SC.sno), AVG(grade)
+FROM Student, SC
+WHERE Student.sno = SC.sno
+GROUP BY major;`
+    }
+  ];
+
+  // ===== DATA 2: 16 Subjective Active-Recall Drills =====
+  const DRILLS = [
+    { id: 'd1', cat: 'er', tag: 'E-R图 · 14分', q: '【商店—商品—职工】商店可卖多种商品、商品在多商店卖（记录月销售量）；商店聘多名职工、职工只在一商店工作（记录聘期、月薪）。请问：① 各自是几对几？② 最终转成哪 4 张表（标主外码）？', hint: '先判 m:n 还是 1:n；1:n 塞进 n 端，m:n 新建表！', a: '① 商店—商品为 m:n；商店—职工为 1:n（商店1，职工n）。\n② 4 张表：\n• 商店(商店编号, 商店名, 地址) — 主码:商店编号；外码:无\n• 商品(商品编号, 商品名, 规格, 单价) — 主码:商品编号；外码:无\n• 职工(职工编号, 姓名, 性别, 业绩, 商店编号, 聘期, 月薪) — 主码:职工编号；外码:商店编号\n• 销售(商店编号, 商品编号, 月销售量) — 主码:(商店编号,商品编号)；外码:商店编号、商品编号' },
+    { id: 'd2', cat: 'er', tag: 'E-R图 · 14分', q: '【旅行社 模拟8-7】每条线路含多个景点、每景点属多条线路；每条线路有多名导游、一名导游只负责一条线路；每条线路可开多个团队、一个团队只走一条线路。写出最终 5 张表及主外码！', hint: '「线路」是 2 个 1:n 的 1 端，所以线路编号塞进哪两张表？景点-线路是 m:n 新建「组成」表。', a: '1. 景点(景点编号, 景点名称, 地点, 景点描述) — 主码:景点编号；外码:无\n2. 线路(线路编号, 线路名称, 线路描述) — 主码:线路编号；外码:无\n3. 导游(工号, 姓名, 等级, 线路编号) — 主码:工号；外码:线路编号\n4. 团队(团队编号, 人数, 开始日期, 截止日期, 线路编号) — 主码:团队编号；外码:线路编号\n5. 组成(景点编号, 线路编号) — 主码:(景点编号,线路编号)；外码:景点编号、线路编号' },
+    { id: 'd3', cat: 'er', tag: 'E-R图 · 14分', q: '【单位—教师—课程—学生】单位拥有多名教师、多名学生、开多门课（且教师/学生/课程都只属一个单位）；教师与课程多对多讲授；学生与课程多对多选修（带成绩）。共转成几张表？哪些要新建？', hint: '4 个实体 + 2 个 m:n 联系 = 6 张表！3 个 1:n 把「单位名称」塞进谁？', a: '共 6 张表：\n1. 单位(单位名称, 电话) — 主码:单位名称\n2. 教师(教师号, 姓名, 性别, 职称, 单位名称) — 外码:单位名称\n3. 课程(编号, 课程名, 单位名称) — 外码:单位名称\n4. 学生(学号, 姓名, 性别, 年龄, 单位名称) — 外码:单位名称\n5. 讲授(教师号, 课程编号) — 联合主码，均为外码\n6. 选修(学号, 课程编号, 成绩) — 联合主码(学号,课程编号)，均为外码' },
+    { id: 'd4', cat: 'nf', tag: '范式 · 10分', q: '【中文题 模拟8-52】R(职工名, 项目名, 工资, 部门名, 部门经理)：每个职工参加多个项目各领一份工资；每项目只属一个部门；每部门只有一个经理。写出：(1)函数依赖与主码 (2)2NF理由与分解 (3)3NF理由与分解。', hint: '先写 3 条箭头！工资必须由两人共同决定。', a: '(1) (职工名,项目名)->工资，项目名->部门名，部门名->部门经理；主码:(职工名,项目名)\n(2) 部门名、部门经理部分依赖于主码中的项目名，故不是2NF。\n    2NF：R1(项目名,部门名,部门经理)，R2(职工名,项目名,工资)\n(3) R1 中存在 项目名->部门名->部门经理 传递依赖，故拆为：\n    R11(项目名,部门名)，R12(部门名,部门经理)，R2(职工名,项目名,工资)' },
+    { id: 'd5', cat: 'nf', tag: '范式 · 10分', q: '【中文题 球队】R(队员编号, 比赛场次, 进球数, 球队名, 队长名)：每队员只属一球队，每球队只有一个队长，每队员每场有唯一进球数。求主码并分解到 3NF！', hint: '箭头：(队员编号,比赛场次)->进球数，队员编号->球队名，球队名->队长名。', a: '主码：(队员编号, 比赛场次)\n2NF（消部分依赖 队员编号->球队名）：R1(队员编号, 球队名, 队长名)，R2(队员编号, 比赛场次, 进球数)\n3NF（消传递依赖 队员编号->球队名->队长名）：R11(队员编号, 球队名)，R12(球队名, 队长名)，R2(队员编号, 比赛场次, 进球数)' },
+    { id: 'd6', cat: 'nf', tag: '范式 · 10分', q: '【字母题 1】R(A, B, C, D, E)，F = { A->B, CE->A, E->D }。(1) 求候选码 (2) 最高第几范式及理由 (3) 分解到 3NF。', hint: '划掉出现在右边的 B、A、D，剩下的全都拼一起当主码！拆表用逗号别丢字母！', a: '(1) 候选码：(C, E)（C 和 E 从未在箭头右边出现，且闭包含全集）\n(2) 最高 1NF，因为 D 对主码 CE 存在部分函数依赖 (E->D)\n(3) 3NF（消部分依赖 E->D 与传递依赖 CE->A->B）：R1(E, D)，R2(C, E, A)，R3(A, B)' },
+    { id: 'd7', cat: 'nf', tag: '范式 · 10分', q: '【字母题 2】R(A, B, C, D, E, F)，F = { E->D, C->B, CE->F, B->A }。(1) 候选码 (2) 最高范式 (3) 分步分解到 3NF。', hint: '右边有 D, B, F, A → 没在右边的是 C, E！有两条部分依赖 + 一条接力 C->B->A！', a: '(1) 候选码：(C, E)\n(2) 最高 1NF（存在部分依赖 E->D, C->B）\n(3) 2NF：R1(E, D)，R2(C, B, A)，R3(C, E, F)\n    3NF（剪断 R2 中 C->B->A）：R1(E, D)，R21(C, B)，R22(B, A)，R3(C, E, F)' },
+    { id: 'd8', cat: 'grant', tag: '授权 · 6分', q: '授予用户 UA 对「学生」和「班级」两个表的所有权限，并且 UA 可以再给其他用户授权。写出 SQL。', hint: '两张表分两条写，用户转授用 WITH GRANT OPTION。', a: 'GRANT ALL ON 学生 TO UA WITH GRANT OPTION;\nGRANT ALL ON 班级 TO UA WITH GRANT OPTION;' },
+    { id: 'd9', cat: 'grant', tag: '授权 · 6分', q: '① 授予 UB 对「学生」表的查看权限，以及对「家庭住址」列的更新权限；② 把角色 RA 授予 UA，并允许 UA 继续授权给其他角色。', hint: '列级更新 UPDATE(列名)；角色转授是 WITH ADMIN OPTION！', a: '① GRANT SELECT, UPDATE(家庭住址) ON 学生 TO UB;\n② GRANT RA TO UA WITH ADMIN OPTION;' },
+    { id: 'd10', cat: 'grant', tag: '授权 · 6分', q: '用户杨兰只能查每个部门的最高/最低/平均工资，不能看每个员工的工资（表：职工、部门）。怎么授权？以及怎么撤销？', hint: '必须先 CREATE VIEW 统计视图，再 GRANT SELECT ON 视图名 TO 杨兰！', a: 'CREATE VIEW 部门工资(名称,最高工资,最低工资,平均工资) AS\nSELECT 部门.名称, MAX(工资), MIN(工资), AVG(工资)\nFROM 职工, 部门 WHERE 职工.部门号 = 部门.部门号\nGROUP BY 职工.部门号;\nGRANT SELECT ON 部门工资 TO 杨兰;\n-- 撤销：REVOKE SELECT ON 部门工资 FROM 杨兰;' },
+    { id: 'd11', cat: 'cons', tag: '约束 · 5分', q: '【建表 8-31】建 EMP 表：Empno INT(4) 主码，Ename VARCHAR(10)，Age INT(2) 约束名 a1 不得超过 60，Job VARCHAR(9)，Sal NUMERIC(7,2)，Deptno INT(2) 外码参照 DEPT(Deptno) 约束名 a2。', hint: '注意拼写 Empno，不得超过写 <=60，外码 REFERENCES DEPT(Deptno)。', a: 'CREATE TABLE EMP (\n  Empno INT(4) PRIMARY KEY,\n  Ename VARCHAR(10),\n  Age INT(2) CONSTRAINT a1 CHECK(Age <= 60),\n  Job VARCHAR(9),\n  Sal NUMERIC(7,2),\n  Deptno INT(2),\n  CONSTRAINT a2 FOREIGN KEY(Deptno) REFERENCES DEPT(Deptno)\n);' },
+    { id: 'd12', cat: 'cons', tag: '约束 · 5分', q: '【改级联 8-32】删除「项目」表已有外码约束 C3，重新添加 C3 使「负责人编号」参照「研究人员」表的「人员编号」，并实现级联修改和级联删除。', hint: '2 步：先 DROP FOREIGN KEY C3，再 ADD CONSTRAINT C3 ... REFERENCES 别人表(别人列)！', a: 'ALTER TABLE 项目 DROP FOREIGN KEY C3;\nALTER TABLE 项目 ADD CONSTRAINT C3\nFOREIGN KEY(负责人编号) REFERENCES 研究人员(人员编号)\nON UPDATE CASCADE\nON DELETE CASCADE;' },
+    { id: 'd13', cat: 'trig', tag: '触发器 · 5分', q: '【审计日志 8-4】在 student 表上建触发器 audit_student：每当添加新记录之前，将 current_user 和 current_timestamp 写入 student_log 表。', hint: '之前=BEFORE，添加=INSERT，4 行固定模板。', a: 'CREATE TRIGGER audit_student\nBEFORE INSERT ON student\nFOR EACH ROW\nINSERT INTO student_log VALUES(current_user, current_timestamp);' },
+    { id: 'd14', cat: 'trig', tag: '触发器 · 5分', q: '【高危必考 NEW vs OLD】在 student 表删除记录之后，把 stu_num 表中对应系(sdept)的 Num 自动减 1（触发器名 student_delete）。', hint: '删除后 = AFTER DELETE；删掉的是旧行，千万别写 NEW.sdept！', a: 'CREATE TRIGGER student_delete\nAFTER DELETE ON student\nFOR EACH ROW\nUPDATE stu_num SET Num = Num - 1 WHERE sdept = OLD.sdept;' },
+    { id: 'd15', cat: 'ra', tag: '关系代数 · 5分', q: '【SPJ 跨表】用关系代数求：供应工程 J1、红色零件(COLOR=\'红\')的供应商号码 SNO。（表：P 含 COLOR，SPJ 含 SNO/PNO/JNO）', hint: '跨两表用 SPJ ⨝ P，AND 写成 ∧，最外面 πSNO。', a: "πSNO(σJNO='J1'∧COLOR='红'(SPJ ⨝ P))" },
+    { id: 'd16', cat: 'ra', tag: '关系代数 · 5分', q: '【SPJ 差与除】用关系代数写：① 没用过天津供应商红色零件的工程号 JNO；② 至少用了 S1 供应的全部零件的工程号 JNO。', hint: '① “没有”用 －（全部J － 用了的）；② “全部”用 ÷！', a: "① πJNO(J) － πJNO(σCITY='天津'∧COLOR='红'(S ⨝ SPJ ⨝ P))\n② πJNO,PNO(SPJ) ÷ πPNO(σSNO='S1'(SPJ))" }
+  ];
+
+  // ===== DATA 3: Personal Exam Pitfall Checklist =====
+  const PITFALLS = [
+    { id: 'p1', title: '触发器 DELETE 必须用 OLD.列！', desc: '新增(INSERT)用 NEW.列；删除(DELETE)没有新行，写 NEW 直接 0 分，必须写 OLD.列！' },
+    { id: 'p2', title: '改外码约束名写 C3，REFERENCES 写「别人表(别人列)」', desc: 'DROP FOREIGN KEY 后写约束名(C3)，不是列名；REFERENCES 后括号外是父表名(研究人员)，括号里是父表列名(人员编号)。' },
+    { id: 'p3', title: '字母版范式：没出现在右边的全要拼主码！', desc: '比如 F={A->B, CE->A, E->D}，C 和 E 都没在右边，主码是 (C,E) 不是 C；拆出来的表用逗号 R1(E,D)，别写成箭头，且字母一个不能丢！' },
+    { id: 'p4', title: 'E-R 图：1:n 塞多端不建表，m:n 必建新表！', desc: '别把外码塞反到 1 端！记住“按住 1 个左问有几个右，数字写右头”，然后把 1 端主码塞进写 n 的那张表。' },
+    { id: 'p5', title: '关系代数千万别写成 SQL！', desc: '看到“用关系代数表示”，必须写 π、σ、∧、⨝、－、÷；字符串加英文单引号 \'红\'，英文括号 ()。' },
+    { id: 'p6', title: '授权转授：用户 GRANT OPTION，角色 ADMIN OPTION', desc: '两个表分两条 GRANT 写；列级更新写成 UPDATE(列名)；回收权限是 REVOKE ... FROM ...。' },
+    { id: 'p7', title: 'SQL 易扣分细节：大小写 + 英文标点 + 列名拼写', desc: 'PTA Linux MySQL 表名区分大小写（SC 不能写 sc）；严禁中文逗号分号；Empno 别打成 Emono；<=60 别写 !>60。' },
+    { id: 'p8', title: 'SQL 高难两招：LEFT JOIN 计数 + 删表顺序', desc: 'LEFT JOIN 统计 0 次时 SELECT 用左表.Sid、COUNT 用右表.Sid；删除有外键关联的记录时，先 DELETE 子表，再 DELETE 父表！' }
+  ];
+
+  // ===== MCQ Loading =====
+  let MCQS = [];
+  let mcqLoaded = false;
+  fetch('./mcqs.json')
+    .then((r) => r.json())
+    .then((data) => {
+      MCQS = data;
+      mcqLoaded = true;
+      updateTopStats();
+      if (S.tab === 'mcq') renderMcq();
+    })
+    .catch(() => {
+      mcqLoaded = true;
+      if (S.tab === 'mcq') renderMcq();
+    });
+
+  // ===== Top stats =====
+  function updateTopStats() {
+    const cDone = Object.values(S.cardsDone).filter(Boolean).length;
+    const dDone = Object.values(S.drillMastered).filter(Boolean).length;
+    const mDone = Object.keys(S.mcqRight).length;
+    document.getElementById('top-stats').textContent =
+      `速通卡 ${cDone}/7 · 抽查 ${dDone}/${DRILLS.length} · 选择 ${mDone}/${MCQS.length || 222}`;
+  }
+
+  // ===== Tab Switching =====
+  const views = {
+    cards: document.getElementById('view-cards'),
+    drill: document.getElementById('view-drill'),
+    mcq: document.getElementById('view-mcq'),
+    pit: document.getElementById('view-pit')
+  };
+  function switchTab(t) {
+    S.tab = t; save();
+    Object.keys(views).forEach((k) => views[k].classList.toggle('hidden', k !== t));
+    document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === t));
+    if (t === 'cards') renderCards();
+    if (t === 'drill') renderDrill();
+    if (t === 'mcq') renderMcq();
+    if (t === 'pit') renderPit();
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+  document.querySelectorAll('.nav-btn').forEach((b) => {
+    b.onclick = () => switchTab(b.dataset.tab);
+  });
+
+  // ===== RENDER 1: 速通卡 =====
+  function renderCards() {
+    const root = views.cards;
+    const c = CARDS[S.cardIdx] || CARDS[0];
+    const isDone = !!S.cardsDone[c.id];
+
+    const pillsHTML = CARDS.map((item, idx) =>
+      `<button type="button" class="pill ${idx === S.cardIdx ? 'active' : ''} ${S.cardsDone[item.id] ? 'done-dot' : ''}" data-cidx="${idx}">${item.tab}</button>`
+    ).join('');
+
+    const stepsHTML = c.steps.map(([t, d]) =>
+      `<div class="step-item"><strong>${t}</strong><div>${d}</div></div>`
+    ).join('');
+
+    let erHTML = '';
+    if (c.hasErExamples) {
+      const ex = ER_EXAMPLES[S.erExIdx] || ER_EXAMPLES[0];
+      erHTML = `
+        <div class="sec-label">3 大母题切着背（点名字切换）</div>
+        <div class="mini-tabs">
+          ${ER_EXAMPLES.map((e, i) => `<button type="button" class="mini-tab ${i === S.erExIdx ? 'active' : ''}" data-erex="${i}">${e.name}</button>`).join('')}
+        </div>
+        <div class="step-item" style="margin-bottom:6px">${ex.rules}</div>
+        <pre class="code">${esc(ex.tables)}</pre>
+      `;
+    }
+
+    root.innerHTML = `
+      <div class="pills" id="card-pills">${pillsHTML}</div>
+      <div class="card" id="swipe-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span class="badge ${c.badge}">${c.pts}</span>
+          <span class="muted">${S.cardIdx + 1} / ${CARDS.length}（可左右滑）</span>
+        </div>
+        <div class="card-title">${c.title}</div>
+        <div class="one-liner">💡 ${c.oneLiner}</div>
+        <div class="step-list">${stepsHTML}</div>
+        <div class="sec-label">考场直接照套模板</div>
+        <pre class="code">${esc(c.template)}</pre>
+        ${erHTML}
+        <div class="btn-row">
+          <button type="button" class="btn btn-soft" id="c-prev">← 上一张</button>
+          <button type="button" class="btn ${isDone ? 'btn-green' : 'btn-amber'}" id="c-done">${isDone ? '✅ 已记牢' : '⭕ 标记记牢'}</button>
+          <button type="button" class="btn btn-primary" id="c-next">下一张 →</button>
+        </div>
+      </div>
+    `;
+
+    root.querySelectorAll('[data-cidx]').forEach((b) => {
+      b.onclick = () => { S.cardIdx = Number(b.dataset.cidx); save(); renderCards(); };
+    });
+    root.querySelectorAll('[data-erex]').forEach((b) => {
+      b.onclick = () => { S.erExIdx = Number(b.dataset.erex); save(); renderCards(); };
+    });
+    document.getElementById('c-prev').onclick = () => {
+      S.cardIdx = (S.cardIdx - 1 + CARDS.length) % CARDS.length; save(); renderCards();
+    };
+    document.getElementById('c-next').onclick = () => {
+      S.cardIdx = (S.cardIdx + 1) % CARDS.length; save(); renderCards();
+    };
+    document.getElementById('c-done').onclick = () => {
+      S.cardsDone[c.id] = !S.cardsDone[c.id]; save(); updateTopStats(); renderCards();
+    };
+
+    // Touch swipe on card
+    bindSwipe(document.getElementById('swipe-card'),
+      () => { S.cardIdx = (S.cardIdx + 1) % CARDS.length; save(); renderCards(); },
+      () => { S.cardIdx = (S.cardIdx - 1 + CARDS.length) % CARDS.length; save(); renderCards(); }
+    );
+  }
+
+  // ===== RENDER 2: 主观抽查 =====
+  let drillShowHint = false;
+  let drillShowAns = false;
+  function getFilteredDrills() {
+    if (S.drillCat === 'all') return DRILLS;
+    if (S.drillCat === 'weak') return DRILLS.filter((d) => S.drillWeak[d.id] || !S.drillMastered[d.id]);
+    return DRILLS.filter((d) => d.cat === S.drillCat);
+  }
+  function renderDrill() {
+    const root = views.drill;
+    const cats = [
+      ['all', `全部(${DRILLS.length})`],
+      ['weak', `😵 未掌握(${DRILLS.filter(d => !S.drillMastered[d.id]).length})`],
+      ['er', 'E-R图'], ['nf', '范式'], ['grant', '授权'], ['cons', '约束'], ['trig', '触发器'], ['ra', '关系代数']
+    ];
+    const list = getFilteredDrills();
+    if (S.drillIdx >= list.length) S.drillIdx = 0;
+    const item = list[S.drillIdx];
+
+    const pillsHTML = cats.map(([k, lbl]) =>
+      `<button type="button" class="pill ${S.drillCat === k ? 'active' : ''}" data-dcat="${k}">${lbl}</button>`
+    ).join('');
+
+    const masteredCnt = Object.values(S.drillMastered).filter(Boolean).length;
+    const pct = Math.round((masteredCnt / DRILLS.length) * 100);
+
+    if (!item) {
+      root.innerHTML = `
+        <div class="pills">${pillsHTML}</div>
+        <div class="card" style="text-align:center;padding:32px 16px;">
+          <div style="font-size:36px;">🎉</div>
+          <div class="card-title">全部主观母题都秒杀啦！</div>
+          <div class="muted" style="margin-bottom:14px;">点「全部」可以再复习一遍，或重置进度重刷。</div>
+          <button type="button" class="btn btn-primary" id="d-reset">重置抽查进度</button>
+        </div>`;
+      root.querySelectorAll('[data-dcat]').forEach((b) => {
+        b.onclick = () => { S.drillCat = b.dataset.dcat; S.drillIdx = 0; drillShowAns = false; drillShowHint = false; save(); renderDrill(); };
+      });
+      document.getElementById('d-reset').onclick = () => { S.drillMastered = {}; S.drillWeak = {}; S.drillCat = 'all'; S.drillIdx = 0; save(); updateTopStats(); renderDrill(); };
+      return;
+    }
+
+    const isM = !!S.drillMastered[item.id];
+    root.innerHTML = `
+      <div class="pills">${pillsHTML}</div>
+      <div class="prog-track"><div class="prog-fill" style="width:${pct}%"></div></div>
+      <div class="card" id="swipe-drill">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span class="badge b-blue">${item.tag}</span>
+          <span class="muted">${S.drillIdx + 1} / ${list.length} ${isM ? '· ✅已掌握' : ''}</span>
+        </div>
+        <div class="mcq-stem">${esc(item.q)}</div>
+
+        <div class="btn-row" style="margin-top:6px;">
+          <button type="button" class="btn btn-soft" id="d-hint">${drillShowHint ? '💡 隐藏提示' : '💡 看 1 句提示'}</button>
+          <button type="button" class="btn btn-primary" id="d-ans">${drillShowAns ? '🙈 盖住答案' : '👀 点看标准答案'}</button>
+        </div>
+
+        ${drillShowHint ? `<div class="reveal-box"><strong>提示：</strong>${esc(item.hint)}</div>` : ''}
+        ${drillShowAns ? `<div class="reveal-box shown"><strong>🎯 标准答案：</strong><pre class="code" style="margin-top:8px;">${esc(item.a)}</pre></div>` : ''}
+
+        <div class="btn-row">
+          <button type="button" class="btn btn-red" id="d-weak">😵 没记住</button>
+          <button type="button" class="btn btn-green" id="d-ok">✅ 秒了，下一题</button>
+        </div>
+        <div class="btn-row" style="margin-top:8px;">
+          <button type="button" class="btn btn-soft" id="d-prev">← 上一题</button>
+          <button type="button" class="btn btn-soft" id="d-next">跳过 →</button>
+        </div>
+      </div>
+    `;
+
+    root.querySelectorAll('[data-dcat]').forEach((b) => {
+      b.onclick = () => { S.drillCat = b.dataset.dcat; S.drillIdx = 0; drillShowAns = false; drillShowHint = false; save(); renderDrill(); };
+    });
+    document.getElementById('d-hint').onclick = () => { drillShowHint = !drillShowHint; renderDrill(); };
+    document.getElementById('d-ans').onclick = () => { drillShowAns = !drillShowAns; renderDrill(); };
+    document.getElementById('d-weak').onclick = () => {
+      S.drillWeak[item.id] = true; delete S.drillMastered[item.id];
+      S.drillIdx = (S.drillIdx + 1) % list.length;
+      drillShowAns = false; drillShowHint = false; save(); updateTopStats(); renderDrill();
+    };
+    document.getElementById('d-ok').onclick = () => {
+      S.drillMastered[item.id] = true; delete S.drillWeak[item.id];
+      const nextList = getFilteredDrills();
+      S.drillIdx = nextList.length ? (S.drillCat === 'weak' ? S.drillIdx % nextList.length : (S.drillIdx + 1) % nextList.length) : 0;
+      drillShowAns = false; drillShowHint = false; save(); updateTopStats(); renderDrill();
+    };
+    document.getElementById('d-prev').onclick = () => {
+      S.drillIdx = (S.drillIdx - 1 + list.length) % list.length;
+      drillShowAns = false; drillShowHint = false; save(); renderDrill();
+    };
+    document.getElementById('d-next').onclick = () => {
+      S.drillIdx = (S.drillIdx + 1) % list.length;
+      drillShowAns = false; drillShowHint = false; save(); renderDrill();
+    };
+  }
+
+  // ===== RENDER 3: 刷选择题 (222道真题) =====
+  let mcqPicked = null;
+  let mcqOrder = [];
+  function getFilteredMcqs() {
+    let arr;
+    if (S.mcqCat === 'all') arr = MCQS.slice();
+    else if (S.mcqCat === 'wrong') arr = MCQS.filter((m) => S.mcqWrong[m.id]);
+    else arr = MCQS.filter((m) => m.c === S.mcqCat);
+    if (S.mcqShuffle && mcqOrder.length === arr.length) {
+      return mcqOrder.map((i) => arr[i]).filter(Boolean);
+    }
+    return arr;
+  }
+  function rebuildShuffle(arr) {
+    mcqOrder = arr.map((_, i) => i);
+    if (S.mcqShuffle) {
+      for (let i = mcqOrder.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [mcqOrder[i], mcqOrder[j]] = [mcqOrder[j], mcqOrder[i]];
+      }
+    }
+  }
+  function renderMcq() {
+    const root = views.mcq;
+    if (!mcqLoaded) {
+      root.innerHTML = `<div class="card" style="text-align:center;padding:30px;">正在加载 222 道题库...</div>`;
+      return;
+    }
+    const wrongCnt = Object.keys(S.mcqWrong).length;
+    const cats = [
+      ['mock', '🔥 模拟卷(12)'],
+      ['wrong', `❌ 错题本(${wrongCnt})`],
+      ['all', `全部(${MCQS.length})`],
+      ['c1', '第1章'], ['c2', '第2章'], ['c3', '第3章'], ['c4', '第4章'], ['c5', '第5章'], ['c6', '第6章'], ['c7', '第7章']
+    ];
+    const pillsHTML = cats.map(([k, lbl]) =>
+      `<button type="button" class="pill ${S.mcqCat === k ? 'active' : ''}" data-mcat="${k}">${lbl}</button>`
+    ).join('');
+
+    const list = getFilteredMcqs();
+    if (S.mcqIdx >= list.length) S.mcqIdx = 0;
+    const m = list[S.mcqIdx];
+
+    const modeBarHTML = `
+      <div class="mode-bar">
+        <div class="seg">
+          <button type="button" class="${S.mcqMode === 'quiz' ? 'active' : ''}" data-mmode="quiz">✍️ 做题模式</button>
+          <button type="button" class="${S.mcqMode === 'cram' ? 'active' : ''}" data-mmode="cram">⚡ 背题模式</button>
+        </div>
+        <button type="button" class="icon-btn" id="m-shuf">${S.mcqShuffle ? '🔀 随机中' : '🔢 顺序'}</button>
+      </div>
+    `;
+
+    if (!m) {
+      root.innerHTML = `
+        <div class="pills">${pillsHTML}</div>
+        ${modeBarHTML}
+        <div class="card" style="text-align:center;padding:32px 16px;">
+          <div style="font-size:34px;">✨</div>
+          <div class="card-title">${S.mcqCat === 'wrong' ? '错题本空空如也，太强了！' : '暂无题目'}</div>
+          <div class="muted">点上面章节继续刷题吧</div>
+        </div>`;
+      bindMcqTopEvents(root);
+      return;
+    }
+
+    const isCram = S.mcqMode === 'cram';
+    const optsHTML = m.o.map((o) => {
+      let cls = '';
+      if (isCram) {
+        if (o.k === m.a) cls = 'correct';
+      } else if (mcqPicked) {
+        if (o.k === m.a) cls = 'correct';
+        else if (o.k === mcqPicked && mcqPicked !== m.a) cls = 'wrong';
+      }
+      return `<button type="button" class="opt-btn ${cls}" data-opt="${o.k}">
+        <span class="opt-key">${o.k}</span>
+        <span>${esc(o.t)}</span>
+      </button>`;
+    }).join('');
+
+    const feedback = (!isCram && mcqPicked)
+      ? (mcqPicked === m.a
+          ? `<div class="badge b-green" style="margin-bottom:8px;">✅ 回答正确！答案就是 ${m.a}</div>`
+          : `<div class="badge b-red" style="margin-bottom:8px;">❌ 选错了，正确答案是 ${m.a}（已自动加入错题本）</div>`)
+      : (isCram ? `<div class="badge b-green" style="margin-bottom:8px;">⚡ 背题模式：正确答案 ${m.a}</div>` : '');
+
+    root.innerHTML = `
+      <div class="pills">${pillsHTML}</div>
+      ${modeBarHTML}
+      <div class="card" id="swipe-mcq">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span class="badge b-blue">${m.cl} · ${m.id.split('-').slice(1).join('-')}</span>
+          <span class="muted">${S.mcqIdx + 1} / ${list.length}</span>
+        </div>
+        <div class="mcq-stem">${esc(m.q)}</div>
+        ${optsHTML}
+        ${feedback}
+        <div class="btn-row">
+          <button type="button" class="btn btn-soft" id="m-prev">← 上一题</button>
+          ${S.mcqWrong[m.id] ? `<button type="button" class="btn btn-amber" id="m-rmw">移出错题</button>` : ''}
+          <button type="button" class="btn btn-primary" id="m-next">下一题 →</button>
+        </div>
+      </div>
+    `;
+
+    bindMcqTopEvents(root);
+
+    root.querySelectorAll('[data-opt]').forEach((b) => {
+      b.onclick = () => {
+        if (isCram) return;
+        const pick = b.dataset.opt;
+        mcqPicked = pick;
+        if (pick === m.a) {
+          S.mcqRight[m.id] = true;
+        } else {
+          S.mcqWrong[m.id] = true;
+        }
+        save(); updateTopStats(); renderMcq();
+      };
+    });
+    document.getElementById('m-prev').onclick = () => {
+      mcqPicked = null; S.mcqIdx = (S.mcqIdx - 1 + list.length) % list.length; save(); renderMcq();
+    };
+    document.getElementById('m-next').onclick = () => {
+      mcqPicked = null; S.mcqIdx = (S.mcqIdx + 1) % list.length; save(); renderMcq();
+    };
+    const rmw = document.getElementById('m-rmw');
+    if (rmw) {
+      rmw.onclick = () => {
+        delete S.mcqWrong[m.id]; mcqPicked = null;
+        if (S.mcqCat === 'wrong') S.mcqIdx = Math.max(0, Math.min(S.mcqIdx, Object.keys(S.mcqWrong).length - 1));
+        save(); updateTopStats(); renderMcq();
+      };
+    }
+    bindSwipe(document.getElementById('swipe-mcq'),
+      () => { mcqPicked = null; S.mcqIdx = (S.mcqIdx + 1) % list.length; save(); renderMcq(); },
+      () => { mcqPicked = null; S.mcqIdx = (S.mcqIdx - 1 + list.length) % list.length; save(); renderMcq(); }
+    );
+  }
+  function bindMcqTopEvents(root) {
+    root.querySelectorAll('[data-mcat]').forEach((b) => {
+      b.onclick = () => {
+        S.mcqCat = b.dataset.mcat; S.mcqIdx = 0; mcqPicked = null;
+        const base = S.mcqCat === 'all' ? MCQS : (S.mcqCat === 'wrong' ? MCQS.filter(m => S.mcqWrong[m.id]) : MCQS.filter(m => m.c === S.mcqCat));
+        rebuildShuffle(base); save(); renderMcq();
+      };
+    });
+    root.querySelectorAll('[data-mmode]').forEach((b) => {
+      b.onclick = () => { S.mcqMode = b.dataset.mmode; mcqPicked = null; save(); renderMcq(); };
+    });
+    const shuf = document.getElementById('m-shuf');
+    if (shuf) {
+      shuf.onclick = () => {
+        S.mcqShuffle = !S.mcqShuffle; S.mcqIdx = 0; mcqPicked = null;
+        const base = S.mcqCat === 'all' ? MCQS : (S.mcqCat === 'wrong' ? MCQS.filter(m => S.mcqWrong[m.id]) : MCQS.filter(m => m.c === S.mcqCat));
+        rebuildShuffle(base); save(); renderMcq();
+      };
+    }
+  }
+
+  // ===== RENDER 4: 考前避坑 =====
+  function renderPit() {
+    const root = views.pit;
+    const done = Object.values(S.pitDone).filter(Boolean).length;
+    const pct = Math.round((done / PITFALLS.length) * 100);
+    root.innerHTML = `
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span class="badge b-red">🚨 考前 1 分钟必看</span>
+          <span class="muted">已确认 ${done} / ${PITFALLS.length}</span>
+        </div>
+        <div class="card-title">你的专属高频踩坑清单</div>
+        <div class="muted">全是你复习里真实踩过的雷，进考场前逐条点勾确认！</div>
+        <div class="prog-track" style="margin-top:10px;"><div class="prog-fill" style="width:${pct}%"></div></div>
+      </div>
+      ${PITFALLS.map((p) => {
+        const ck = !!S.pitDone[p.id];
+        return `<div class="pit-item ${ck ? 'checked' : ''}" data-pid="${p.id}">
+          <div class="pit-chk">${ck ? '✓' : ''}</div>
+          <div>
+            <div class="pit-title">${esc(p.title)}</div>
+            <div class="pit-desc">${esc(p.desc)}</div>
+          </div>
+        </div>`;
+      }).join('')}
+      <div class="card" style="text-align:center;">
+        <div class="muted" style="margin-bottom:8px;">📲 怎么把复习卡放到手机桌面？</div>
+        <div style="font-size:13px;line-height:1.7;text-align:left;">
+          <strong>iPhone (Safari)：</strong>点底部中间 <b>分享箭头 ⬆️</b> → 往下滑点 <b>「添加到主屏幕」</b> → 点右上角「添加」。<br>
+          <strong>安卓 (Chrome / 浏览器)：</strong>点右上角 <b>⋮ 菜单</b> → 点 <b>「添加到主屏幕 / 安装应用」</b>。
+        </div>
+      </div>
+    `;
+    root.querySelectorAll('[data-pid]').forEach((el) => {
+      el.onclick = () => {
+        const id = el.dataset.pid;
+        S.pitDone[id] = !S.pitDone[id];
+        save(); renderPit();
+      };
+    });
+  }
+
+  // ===== Helpers =====
+  function esc(s) {
+    return String(s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/\n/g, '<br>');
+  }
+  function bindSwipe(el, onLeft, onRight) {
+    if (!el) return;
+    let sx = 0, sy = 0;
+    el.addEventListener('touchstart', (e) => {
+      sx = e.changedTouches[0].clientX;
+      sy = e.changedTouches[0].clientY;
+    }, { passive: true });
+    el.addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].clientX - sx;
+      const dy = e.changedTouches[0].clientY - sy;
+      if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        if (dx < 0) onLeft();
+        else onRight();
+      }
+    }, { passive: true });
+  }
+
+  // Initial render
+  updateTopStats();
+  switchTab(S.tab || 'cards');
+})();
+</script>
+</body>
+</html>

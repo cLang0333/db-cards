@@ -1,0 +1,24 @@
+{
+  "name": "数据库期末速通卡",
+  "short_name": "数据库速通",
+  "description": "手机竖屏互动复习卡：6大主观题模板 + 222道真题刷题 + 个人避坑清单",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f172a",
+  "theme_color": "#1d4ed8",
+  "icons": [
+    {
+      "src": "./icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
