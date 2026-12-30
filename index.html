@@ -208,6 +208,18 @@
     .opt-btn.wrong { background: var(--red-soft); border-color: var(--red); }
     .opt-btn.wrong .opt-key { background: var(--red); color: #fff; border-color: var(--red); }
 
+    .exp-box {
+      background: var(--primary-soft);
+      border-left: 3.5px solid var(--primary);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin: 6px 0 10px;
+      font-size: 13.5px;
+      line-height: 1.6;
+      color: var(--text);
+    }
+    .exp-box strong { color: var(--primary); }
+
     /* Toggle bar */
     .mode-bar {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -326,16 +338,24 @@
     drillIdx: 0,
     drillMastered: {},
     drillWeak: {},
-    mcqCat: 'mock',
+    mcqCat: 'hot',
     mcqMode: 'quiz', // quiz | cram
     mcqIdx: 0,
-    mcqShuffle: false,
+    mcqShuffle: true,
     mcqRight: {},
     mcqWrong: {},
     pitDone: {},
-    theme: ''
+    theme: '',
+    v2Migrated: true
   };
   let S = Object.assign({}, defaultState, JSON.parse(localStorage.getItem(LS_KEY) || '{}'));
+  if (!S.v2Migrated) {
+    S.mcqCat = 'hot';
+    S.mcqShuffle = true;
+    S.mcqIdx = 0;
+    S.v2Migrated = true;
+    localStorage.setItem(LS_KEY, JSON.stringify(S));
+  }
   const save = () => localStorage.setItem(LS_KEY, JSON.stringify(S));
 
   // Theme init
@@ -603,11 +623,12 @@ GROUP BY major;`
   // ===== MCQ Loading =====
   let MCQS = [];
   let mcqLoaded = false;
-  fetch('./mcqs.json')
+  fetch('./mcqs.json?v=2')
     .then((r) => r.json())
     .then((data) => {
       MCQS = data;
       mcqLoaded = true;
+      rebuildShuffle(getRawMcqPool());
       updateTopStats();
       if (S.tab === 'mcq') renderMcq();
     })
@@ -620,9 +641,10 @@ GROUP BY major;`
   function updateTopStats() {
     const cDone = Object.values(S.cardsDone).filter(Boolean).length;
     const dDone = Object.values(S.drillMastered).filter(Boolean).length;
-    const mDone = Object.keys(S.mcqRight).length;
+    const hotList = MCQS.filter((m) => m.h);
+    const hotDone = hotList.filter((m) => S.mcqRight[m.id]).length;
     document.getElementById('top-stats').textContent =
-      `速通卡 ${cDone}/7 · 抽查 ${dDone}/${DRILLS.length} · 选择 ${mDone}/${MCQS.length || 222}`;
+      `速通卡 ${cDone}/7 · 抽查 ${dDone}/${DRILLS.length} · 重点卷 ${hotDone}/${hotList.length || 80}`;
   }
 
   // ===== Tab Switching =====
@@ -815,15 +837,19 @@ GROUP BY major;`
     };
   }
 
-  // ===== RENDER 3: 刷选择题 (222道真题) =====
+  // ===== RENDER 3: 刷选择题 (80道重点大模拟卷 + 217全题库) =====
   let mcqPicked = null;
   let mcqOrder = [];
+  function getRawMcqPool() {
+    if (S.mcqCat === 'hot') return MCQS.filter((m) => m.h);
+    if (S.mcqCat === 'all') return MCQS.slice();
+    if (S.mcqCat === 'wrong') return MCQS.filter((m) => S.mcqWrong[m.id]);
+    return MCQS.filter((m) => m.c === S.mcqCat);
+  }
   function getFilteredMcqs() {
-    let arr;
-    if (S.mcqCat === 'all') arr = MCQS.slice();
-    else if (S.mcqCat === 'wrong') arr = MCQS.filter((m) => S.mcqWrong[m.id]);
-    else arr = MCQS.filter((m) => m.c === S.mcqCat);
-    if (S.mcqShuffle && mcqOrder.length === arr.length) {
+    const arr = getRawMcqPool();
+    if (S.mcqShuffle) {
+      if (mcqOrder.length !== arr.length) rebuildShuffle(arr);
       return mcqOrder.map((i) => arr[i]).filter(Boolean);
     }
     return arr;
@@ -840,14 +866,17 @@ GROUP BY major;`
   function renderMcq() {
     const root = views.mcq;
     if (!mcqLoaded) {
-      root.innerHTML = `<div class="card" style="text-align:center;padding:30px;">正在加载 222 道题库...</div>`;
+      root.innerHTML = `<div class="card" style="text-align:center;padding:30px;">正在加载重点大模拟卷与解析...</div>`;
       return;
     }
+    const hotCnt = MCQS.filter((m) => m.h).length;
+    const mockCnt = MCQS.filter((m) => m.c === 'mock').length;
     const wrongCnt = Object.keys(S.mcqWrong).length;
     const cats = [
-      ['mock', '🔥 模拟卷(12)'],
+      ['hot', `🎯 重点大模拟卷(${hotCnt})`],
       ['wrong', `❌ 错题本(${wrongCnt})`],
-      ['all', `全部(${MCQS.length})`],
+      ['mock', `🔥 模拟原题(${mockCnt})`],
+      ['all', `全题库(${MCQS.length})`],
       ['c1', '第1章'], ['c2', '第2章'], ['c3', '第3章'], ['c4', '第4章'], ['c5', '第5章'], ['c6', '第6章'], ['c7', '第7章']
     ];
     const pillsHTML = cats.map(([k, lbl]) =>
@@ -858,13 +887,19 @@ GROUP BY major;`
     if (S.mcqIdx >= list.length) S.mcqIdx = 0;
     const m = list[S.mcqIdx];
 
+    const doneInPool = list.filter((x) => S.mcqRight[x.id]).length;
+    const poolPct = list.length ? Math.round((doneInPool / list.length) * 100) : 0;
+
     const modeBarHTML = `
       <div class="mode-bar">
         <div class="seg">
           <button type="button" class="${S.mcqMode === 'quiz' ? 'active' : ''}" data-mmode="quiz">✍️ 做题模式</button>
           <button type="button" class="${S.mcqMode === 'cram' ? 'active' : ''}" data-mmode="cram">⚡ 背题模式</button>
         </div>
-        <button type="button" class="icon-btn" id="m-shuf">${S.mcqShuffle ? '🔀 随机中' : '🔢 顺序'}</button>
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="icon-btn" id="m-shuf">${S.mcqShuffle ? '🔀 随机中' : '🔢 顺序'}</button>
+          ${S.mcqShuffle ? `<button type="button" class="icon-btn" id="m-reshuf">🎲 换序</button>` : ''}
+        </div>
       </div>
     `;
 
@@ -875,7 +910,7 @@ GROUP BY major;`
         <div class="card" style="text-align:center;padding:32px 16px;">
           <div style="font-size:34px;">✨</div>
           <div class="card-title">${S.mcqCat === 'wrong' ? '错题本空空如也，太强了！' : '暂无题目'}</div>
-          <div class="muted">点上面章节继续刷题吧</div>
+          <div class="muted">点上面「🎯 重点大模拟卷」继续刷吧</div>
         </div>`;
       bindMcqTopEvents(root);
       return;
@@ -896,23 +931,37 @@ GROUP BY major;`
       </button>`;
     }).join('');
 
+    const showExp = isCram || !!mcqPicked;
     const feedback = (!isCram && mcqPicked)
       ? (mcqPicked === m.a
-          ? `<div class="badge b-green" style="margin-bottom:8px;">✅ 回答正确！答案就是 ${m.a}</div>`
-          : `<div class="badge b-red" style="margin-bottom:8px;">❌ 选错了，正确答案是 ${m.a}（已自动加入错题本）</div>`)
-      : (isCram ? `<div class="badge b-green" style="margin-bottom:8px;">⚡ 背题模式：正确答案 ${m.a}</div>` : '');
+          ? `<div class="badge b-green" style="margin-bottom:6px;">✅ 回答正确！答案就是 ${m.a}</div>`
+          : `<div class="badge b-red" style="margin-bottom:6px;">❌ 选错了，正确答案是 ${m.a}（已自动加入错题本）</div>`)
+      : (isCram ? `<div class="badge b-green" style="margin-bottom:6px;">⚡ 背题模式：正确答案 ${m.a}</div>` : '');
+
+    const expHTML = (showExp && m.e)
+      ? `<div class="exp-box"><strong>💡 一句话解析：</strong>${esc(m.e)}</div>`
+      : '';
+
+    const originBadge = m.c === 'mock'
+      ? `<span class="badge b-amber">🔥 模拟卷必考原题</span>`
+      : `<span class="badge b-blue">${m.cl} · ${m.id.split('-').slice(1).join('-')}</span>`;
 
     root.innerHTML = `
       <div class="pills">${pillsHTML}</div>
       ${modeBarHTML}
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+        <div class="prog-track" style="flex:1;margin:0;"><div class="prog-fill" style="width:${poolPct}%"></div></div>
+        <span class="muted" style="flex-shrink:0;">已答对 ${doneInPool}/${list.length}</span>
+      </div>
       <div class="card" id="swipe-mcq">
-        <div style="display:flex;justify-content:space-between;align-items:center;">
-          <span class="badge b-blue">${m.cl} · ${m.id.split('-').slice(1).join('-')}</span>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          ${originBadge}
           <span class="muted">${S.mcqIdx + 1} / ${list.length}</span>
         </div>
         <div class="mcq-stem">${esc(m.q)}</div>
         ${optsHTML}
         ${feedback}
+        ${expHTML}
         <div class="btn-row">
           <button type="button" class="btn btn-soft" id="m-prev">← 上一题</button>
           ${S.mcqWrong[m.id] ? `<button type="button" class="btn btn-amber" id="m-rmw">移出错题</button>` : ''}
@@ -959,8 +1008,7 @@ GROUP BY major;`
     root.querySelectorAll('[data-mcat]').forEach((b) => {
       b.onclick = () => {
         S.mcqCat = b.dataset.mcat; S.mcqIdx = 0; mcqPicked = null;
-        const base = S.mcqCat === 'all' ? MCQS : (S.mcqCat === 'wrong' ? MCQS.filter(m => S.mcqWrong[m.id]) : MCQS.filter(m => m.c === S.mcqCat));
-        rebuildShuffle(base); save(); renderMcq();
+        rebuildShuffle(getRawMcqPool()); save(); renderMcq();
       };
     });
     root.querySelectorAll('[data-mmode]').forEach((b) => {
@@ -970,8 +1018,14 @@ GROUP BY major;`
     if (shuf) {
       shuf.onclick = () => {
         S.mcqShuffle = !S.mcqShuffle; S.mcqIdx = 0; mcqPicked = null;
-        const base = S.mcqCat === 'all' ? MCQS : (S.mcqCat === 'wrong' ? MCQS.filter(m => S.mcqWrong[m.id]) : MCQS.filter(m => m.c === S.mcqCat));
-        rebuildShuffle(base); save(); renderMcq();
+        rebuildShuffle(getRawMcqPool()); save(); renderMcq();
+      };
+    }
+    const reshuf = document.getElementById('m-reshuf');
+    if (reshuf) {
+      reshuf.onclick = () => {
+        S.mcqIdx = 0; mcqPicked = null;
+        rebuildShuffle(getRawMcqPool()); save(); renderMcq();
       };
     }
   }

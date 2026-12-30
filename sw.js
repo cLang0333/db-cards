@@ -1,4 +1,4 @@
-const CACHE_NAME = 'db-cards-v1';
+const CACHE_NAME = 'db-cards-v2';
 const ASSETS = [
   './',
   './index.html',
@@ -22,17 +22,19 @@ self.addEventListener('activate', (e) => {
   );
 });
 
+// Network-first so mobile PWA always picks up fresh updates immediately when online,
+// falling back seamlessly to offline cache when offline.
 self.addEventListener('fetch', (e) => {
+  if (e.request.method !== 'GET') return;
   e.respondWith(
-    caches.match(e.request).then((cached) => {
-      const fetched = fetch(e.request).then((resp) => {
+    fetch(e.request)
+      .then((resp) => {
         if (resp && resp.status === 200 && resp.type === 'basic') {
           const copy = resp.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(e.request, copy));
         }
         return resp;
-      }).catch(() => cached);
-      return cached || fetched;
-    })
+      })
+      .catch(() => caches.match(e.request))
   );
 });
