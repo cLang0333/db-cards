@@ -220,6 +220,56 @@
     }
     .exp-box strong { color: var(--primary); }
 
+    /* Interactive E-R Lab */
+    .er-svg-wrap {
+      background: var(--soft); border: 1px solid var(--border);
+      border-radius: 14px; padding: 8px 4px; margin: 10px 0; overflow: hidden;
+    }
+    .er-svg-wrap svg { width: 100%; height: auto; display: block; }
+    .er-blank-btn { cursor: pointer; }
+    .er-chip-grid { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+    .er-chip {
+      flex: 1 1 auto; min-width: 72px; border: 1.5px solid var(--border);
+      background: var(--soft); color: var(--text); border-radius: 11px;
+      padding: 10px 12px; font-size: 14px; font-weight: 800; cursor: pointer; text-align: center;
+    }
+    .er-chip:active { transform: scale(0.96); }
+    .er-chip.ok { background: var(--green-soft); border-color: var(--green); color: var(--green); }
+    .er-chip.bad { background: var(--red-soft); border-color: var(--red); color: var(--red); }
+    .tbl-card {
+      background: var(--soft); border: 1.5px solid var(--border); border-radius: 12px;
+      padding: 9px 11px; margin-bottom: 8px; font-size: 13px; transition: all 0.2s;
+    }
+    .tbl-card.new-tbl { border-color: var(--green); background: var(--green-soft); }
+    .tbl-card.mod-tbl { border-color: var(--amber); }
+    .col-pk {
+      display: inline-block; background: var(--primary-soft); color: var(--primary);
+      border-radius: 5px; padding: 1px 6px; font-weight: 800; text-decoration: underline; margin: 1px 2px;
+    }
+    .col-fk {
+      display: inline-block; background: var(--amber-soft); color: var(--amber);
+      border-radius: 5px; padding: 1px 6px; font-weight: 800; margin: 1px 2px;
+    }
+    .col-new {
+      display: inline-block; background: var(--green-soft); color: var(--green);
+      border-radius: 5px; padding: 1px 6px; font-weight: 800; margin: 1px 2px;
+    }
+    .col-norm {
+      display: inline-block; background: var(--card); border: 1px solid var(--border);
+      border-radius: 5px; padding: 1px 6px; margin: 1px 2px;
+    }
+    .er-step-bar {
+      display: flex; gap: 6px; margin-bottom: 10px;
+    }
+    .er-step-pill {
+      flex: 1; text-align: center; padding: 7px 6px; border-radius: 10px;
+      font-size: 12px; font-weight: 800; border: 1px solid var(--border);
+      background: var(--card); color: var(--muted); cursor: pointer;
+    }
+    .er-step-pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .er-step-pill.done { border-color: var(--green); color: var(--green); }
+    .er-step-pill.active.done { background: var(--green); color: #fff; border-color: var(--green); }
+
     /* Toggle bar */
     .mode-bar {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -308,6 +358,9 @@
     <!-- VIEW 1: 速通卡 -->
     <section id="view-cards"></section>
 
+    <!-- VIEW 1.5: E-R 14分专项精练 -->
+    <section id="view-er" class="hidden"></section>
+
     <!-- VIEW 2: 主观抽查 -->
     <section id="view-drill" class="hidden"></section>
 
@@ -320,9 +373,10 @@
 
   <nav class="bottom-nav">
     <button class="nav-btn active" data-tab="cards" type="button"><span class="ico">🃏</span>速通卡</button>
-    <button class="nav-btn" data-tab="drill" type="button"><span class="ico">⚡</span>主观抽查</button>
-    <button class="nav-btn" data-tab="mcq" type="button"><span class="ico">📝</span>刷选择题</button>
-    <button class="nav-btn" data-tab="pit" type="button"><span class="ico">🚨</span>考前避坑</button>
+    <button class="nav-btn" data-tab="er" type="button"><span class="ico">🧩</span>E-R精练</button>
+    <button class="nav-btn" data-tab="drill" type="button"><span class="ico">⚡</span>抽查</button>
+    <button class="nav-btn" data-tab="mcq" type="button"><span class="ico">📝</span>选择题</button>
+    <button class="nav-btn" data-tab="pit" type="button"><span class="ico">🚨</span>避坑</button>
   </nav>
 
 <script>
@@ -345,6 +399,8 @@
     mcqRight: {},
     mcqWrong: {},
     pitDone: {},
+    erLv: 0,
+    erDone: {},
     theme: '',
     v2Migrated: true
   };
@@ -640,16 +696,17 @@ GROUP BY major;`
   // ===== Top stats =====
   function updateTopStats() {
     const cDone = Object.values(S.cardsDone).filter(Boolean).length;
-    const dDone = Object.values(S.drillMastered).filter(Boolean).length;
+    const erDone = Object.values(S.erDone || {}).filter(Boolean).length;
     const hotList = MCQS.filter((m) => m.h);
     const hotDone = hotList.filter((m) => S.mcqRight[m.id]).length;
     document.getElementById('top-stats').textContent =
-      `速通卡 ${cDone}/7 · 抽查 ${dDone}/${DRILLS.length} · 重点卷 ${hotDone}/${hotList.length || 80}`;
+      `E-R闯关 ${erDone}/4 · 速通卡 ${cDone}/7 · 重点卷 ${hotDone}/${hotList.length || 80}`;
   }
 
   // ===== Tab Switching =====
   const views = {
     cards: document.getElementById('view-cards'),
+    er: document.getElementById('view-er'),
     drill: document.getElementById('view-drill'),
     mcq: document.getElementById('view-mcq'),
     pit: document.getElementById('view-pit')
@@ -659,6 +716,7 @@ GROUP BY major;`
     Object.keys(views).forEach((k) => views[k].classList.toggle('hidden', k !== t));
     document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === t));
     if (t === 'cards') renderCards();
+    if (t === 'er') renderErLab();
     if (t === 'drill') renderDrill();
     if (t === 'mcq') renderMcq();
     if (t === 'pit') renderPit();
@@ -1070,6 +1128,632 @@ GROUP BY major;`
         save(); renderPit();
       };
     });
+  }
+
+  // ===== DATA 4 & RENDER: E-R 14分专项交互闯关 =====
+  const ER_LEVELS = [
+    {
+      id: 'shop', name: '第1关·商店入门', diff: '入门热身 · 3实体',
+      rules: [
+        '每个商店可销售多种商品，每种商品也可在多个商店销售，记录【月销售量】。',
+        '每个商店可聘用多名职工，但每名职工只能在一个商店工作，记录【聘期、月薪】。'
+      ],
+      entities: [
+        { name: '商店', pk: ['商店编号'], cols: ['商店名', '地址'] },
+        { name: '商品', pk: ['商品编号'], cols: ['商品名', '规格', '单价'] },
+        { name: '职工', pk: ['职工编号'], cols: ['姓名', '性别', '业绩'] }
+      ],
+      svg: {
+        h: 220,
+        edges: [
+          [60, 58, 300, 58],
+          [60, 78, 60, 168], [60, 168, 300, 168]
+        ],
+        rects: [
+          { x: 18, y: 38, w: 84, h: 40, text: '商店' },
+          { x: 258, y: 38, w: 84, h: 40, text: '商品' },
+          { x: 258, y: 148, w: 84, h: 40, text: '职工' }
+        ],
+        diamonds: [
+          { cx: 180, cy: 58, text: '销售', sub: '月销售量', rx: 34 },
+          { cx: 180, cy: 168, text: '聘用', sub: '聘期,月薪', rx: 34 }
+        ],
+        labels: [
+          { x: 124, y: 48, text: 'm' },
+          { x: 112, y: 158, blankId: 'b2' },
+          { x: 236, y: 48, blankId: 'b1' },
+          { x: 236, y: 158, blankId: 'b3' }
+        ]
+      },
+      blanks: [
+        { id: 'b1', label: '填空1（商品端）', opts: ['1', 'n'], ans: 'n', exp: '按住 1 个商店问：能卖几种商品？多种！所以商品这头填 n（即 m:n 多对多）。' },
+        { id: 'b2', label: '填空2（商店端）', opts: ['1', 'n'], ans: '1', exp: '按住 1 名职工问：能在几个商店工作？只能 1 个商店！所以商店这头填 1。' },
+        { id: 'b3', label: '填空3（职工端）', opts: ['1', 'n'], ans: 'n', exp: '按住 1 个商店问：能聘用几名职工？多名！所以职工这头填 n（合起来是 商店 1:n 职工）。' }
+      ],
+      transforms: [
+        {
+          title: '联系①：商店 (m) — 销售[月销售量] — (n) 商品',
+          q: '这是 m : n 多对多联系，转成关系表该怎么处理？',
+          opts: [
+            { t: '单独新建「销售」表，放(商店编号, 商品编号, 月销售量)', ok: true },
+            { t: '把商品编号和月销售量塞进「商店」表', ok: false, why: '1 个商店卖几百种商品，商店表塞不下！m:n 必须新建一张新表！' },
+            { t: '把商店编号和月销售量塞进「商品」表', ok: false, why: '1 种商品在几十个商店卖，商品表也塞不下！m:n 必须新建表！' }
+          ],
+          exp: '口诀：m:n 必建新表！放入两端主码 + 联系属性「月销售量」，两端主码合起来当联合主码，且各自都是外码！',
+          effect: { type: 'new', table: { name: '销售', pk: ['商店编号', '商品编号'], fk: ['商店编号', '商品编号'], cols: ['月销售量'] } }
+        },
+        {
+          title: '联系②：商店 (1) — 聘用[聘期,月薪] — (n) 职工',
+          q: '这是 1 : n 联系（商店 1，职工 n），商店编号和「聘期、月薪」塞进谁？',
+          opts: [
+            { t: '塞进「职工」表（n 端），不新建表', ok: true },
+            { t: '塞进「商店」表（1 端）', ok: false, why: '反了！1 个商店有几十名职工，商店表一行塞不下几十个职工号！永远塞进 n（多）端！' },
+            { t: '单独新建一张「聘用」表', ok: false, why: '1:n 不需要单独建表，直接把 1 端主码 + 联系属性塞进 n 端最简洁合理！' }
+          ],
+          exp: '口诀：1:n 塞多端！每名职工只对应 1 个商店，所以把「商店编号(外码)、聘期、月薪」塞进「职工」表刚刚好！',
+          effect: { type: 'add', target: '职工', fk: ['商店编号'], cols: ['聘期', '月薪'] }
+        }
+      ],
+      finalText: `1. 商店(商店编号, 商店名, 地址) —— 主码：商店编号；外码：无
+2. 商品(商品编号, 商品名, 规格, 单价) —— 主码：商品编号；外码：无
+3. 职工(职工编号, 姓名, 性别, 业绩, 商店编号, 聘期, 月薪) —— 主码：职工编号；外码：商店编号(参照商店)
+4. 销售(商店编号, 商品编号, 月销售量) —— 主码：(商店编号, 商品编号)；外码：商店编号、商品编号`
+    },
+    {
+      id: 'travel', name: '第2关·旅行社(模拟8-7)', diff: '🔥 真考 1:1 仿真 · 5空5表',
+      rules: [
+        '每条线路可包含多个景点，每个景点也可属于多条线路（联系：组成）。',
+        '每条线路有多名导游，但一名导游只负责一条线路（联系：负责）。',
+        '每条线路可开多个团队，但一个团队只走一条线路（联系：选择）。'
+      ],
+      entities: [
+        { name: '景点', pk: ['景点编号'], cols: ['景点名称', '地点', '景点描述'] },
+        { name: '线路', pk: ['线路编号'], cols: ['线路名称', '线路描述'] },
+        { name: '导游', pk: ['工号'], cols: ['姓名', '等级'] },
+        { name: '团队', pk: ['团队编号'], cols: ['人数', '开始日期', '截止日期'] }
+      ],
+      svg: {
+        h: 280,
+        edges: [
+          [220, 48, 220, 232],
+          [74, 140, 178, 140]
+        ],
+        rects: [
+          { x: 178, y: 12, w: 84, h: 36, blankId: 'b1' },
+          { x: 178, y: 122, w: 84, h: 36, blankId: 'b3' },
+          { x: 8, y: 122, w: 66, h: 36, text: '导游' },
+          { x: 178, y: 232, w: 84, h: 36, text: '团队' }
+        ],
+        diamonds: [
+          { cx: 220, cy: 84, text: '组成', rx: 30 },
+          { cx: 124, cy: 140, text: '负责', rx: 28 },
+          { cx: 220, cy: 196, text: '选择', rx: 30 }
+        ],
+        labels: [
+          { x: 238, y: 61, text: 'm' },
+          { x: 244, y: 112, blankId: 'b2' },
+          { x: 85, y: 131, text: 'n' },
+          { x: 164, y: 128, blankId: 'b4' },
+          { x: 238, y: 173, text: '1' },
+          { x: 244, y: 222, blankId: 'b5' }
+        ]
+      },
+      blanks: [
+        { id: 'b1', label: '填空1（上方实体）', opts: ['景点', '线路', '导游', '团队'], ans: '景点', exp: '菱形「组成」连着中心和上方，线路是由「景点」组成的，所以上面填 景点！' },
+        { id: 'b2', label: '填空2（组成-线路端）', opts: ['1', 'n'], ans: 'n', exp: '1 个景点可属于多条线路 → 线路这头填 n（即 m:n 多对多）。' },
+        { id: 'b3', label: '填空3（正中心实体）', opts: ['景点', '线路', '导游', '团队'], ans: '线路', exp: '秘诀：谁同时连着 3 个菱形（组成、负责、选择），谁就是正中心的「线路」！' },
+        { id: 'b4', label: '填空4（负责-线路端）', opts: ['1', 'n'], ans: '1', exp: '按住 1 名导游问：只负责几条线路？1 条！所以线路这头填 1！' },
+        { id: 'b5', label: '填空5（选择-团队端）', opts: ['1', 'n'], ans: 'n', exp: '按住 1 条线路问：能开几个团队？多个！所以团队这头填 n！' }
+      ],
+      transforms: [
+        {
+          title: '联系①：景点 (m) — 组成 — (n) 线路',
+          q: '景点和线路是 m : n 多对多，怎么转表？',
+          opts: [
+            { t: '单独新建「组成(景点编号, 线路编号)」表', ok: true },
+            { t: '把景点编号塞进「线路」表', ok: false, why: '多对多(m:n)绝对不能塞进原表，必须新建第 5 张表！' },
+            { t: '把线路编号塞进「景点」表', ok: false, why: '多对多(m:n)必须单独新建一张联系表！' }
+          ],
+          exp: 'm:n 必建新表！组成(景点编号, 线路编号)，联合主码是 (景点编号, 线路编号)，且俩都是外码！',
+          effect: { type: 'new', table: { name: '组成', pk: ['景点编号', '线路编号'], fk: ['景点编号', '线路编号'], cols: [] } }
+        },
+        {
+          title: '联系②：线路 (1) — 负责 — (n) 导游',
+          q: '每条线路多名导游、一名导游只管一条线路（1:n），外码放哪？',
+          opts: [
+            { t: '把「线路编号」塞进「导游」表（n 端）', ok: true },
+            { t: '把「工号」塞进「线路」表（1 端）', ok: false, why: '1 条线路有多名导游，线路表塞不下！外码一定要塞进 n 端（导游表）！' },
+            { t: '新建「负责」表', ok: false, why: '1:n 不建新表，直接把 1 端主码塞进 n 端！' }
+          ],
+          exp: '1:n 塞多端！「导游」是 n 端，把 1 端主码「线路编号」塞进「导游」当外码！',
+          effect: { type: 'add', target: '导游', fk: ['线路编号'], cols: [] }
+        },
+        {
+          title: '联系③：线路 (1) — 选择 — (n) 团队',
+          q: '一条线路多个团队、一个团队只走一条线路（1:n），外码放哪？',
+          opts: [
+            { t: '把「线路编号」塞进「团队」表（n 端）', ok: true },
+            { t: '把「团队编号」塞进「线路」表（1 端）', ok: false, why: '团队是 n（多）端，记住 1:n 永远把 1 端主码塞进 n 端！' },
+            { t: '新建「选择」表', ok: false, why: '1:n 不建新表！' }
+          ],
+          exp: '太稳了！「团队」是 n 端，塞进「线路编号」当外码！最终刚好 5 张表，模拟卷 8-7 满分到手！',
+          effect: { type: 'add', target: '团队', fk: ['线路编号'], cols: [] }
+        }
+      ],
+      finalText: `1. 填空1=景点；填空2=n；填空3=线路；填空4=1；填空5=n
+2. 关系模式（共 5 张表）：
+（1）景点(景点编号, 景点名称, 地点, 景点描述) —— 主码：景点编号；外码：无
+（2）线路(线路编号, 线路名称, 线路描述) —— 主码：线路编号；外码：无
+（3）导游(工号, 姓名, 等级, 线路编号) —— 主码：工号；外码：线路编号(参照线路)
+（4）团队(团队编号, 人数, 开始日期, 截止日期, 线路编号) —— 主码：团队编号；外码：线路编号(参照线路)
+（5）组成(景点编号, 线路编号) —— 主码：(景点编号, 线路编号)；外码：景点编号、线路编号`
+    },
+    {
+      id: 'school', name: '第3关·教务系统', diff: '进阶多联系 · 4实体6表',
+      rules: [
+        '每个单位有多名教师、多名学生、开多门课；教师、学生、课程都只属于 1 个单位。',
+        '一名教师可讲授多门课，一门课可由多名教师讲授（联系：讲授）。',
+        '一名学生可选修多门课，一门课可被多名学生选修，记录【成绩】（联系：选修）。'
+      ],
+      entities: [
+        { name: '单位', pk: ['单位名称'], cols: ['电话'] },
+        { name: '教师', pk: ['教师号'], cols: ['姓名', '性别', '职称'] },
+        { name: '课程', pk: ['编号'], cols: ['课程名'] },
+        { name: '学生', pk: ['学号'], cols: ['姓名', '性别', '年龄'] }
+      ],
+      svg: {
+        h: 245,
+        edges: [
+          [180, 44, 48, 118], [180, 44, 180, 118], [180, 44, 312, 118],
+          [48, 154, 114, 196], [114, 196, 180, 154],
+          [180, 154, 246, 196], [246, 196, 312, 154]
+        ],
+        rects: [
+          { x: 136, y: 10, w: 88, h: 34, text: '单位' },
+          { x: 12, y: 118, w: 72, h: 36, text: '教师' },
+          { x: 144, y: 118, w: 72, h: 36, text: '课程' },
+          { x: 276, y: 118, w: 72, h: 36, text: '学生' }
+        ],
+        diamonds: [
+          { cx: 112, cy: 80, text: '属于', rx: 24 },
+          { cx: 180, cy: 80, text: '开课', rx: 24 },
+          { cx: 248, cy: 80, text: '拥有', rx: 24 },
+          { cx: 114, cy: 196, text: '讲授', rx: 28 },
+          { cx: 246, cy: 196, text: '选修', sub: '成绩', rx: 28 }
+        ],
+        labels: [
+          { x: 52, y: 92, blankId: 'b1' },
+          { x: 114, y: 162, blankId: 'b2' },
+          { x: 246, y: 162, blankId: 'b3' }
+        ]
+      },
+      blanks: [
+        { id: 'b1', label: '填空1（单位-教师/课/生）', opts: ['1:n', 'm:n', '1:1'], ans: '1:n', exp: '1 个单位有多名教师/学生/课程，反过来每个只属 1 个单位 → 全是 单位(1) : (n)！' },
+        { id: 'b2', label: '填空2（教师-讲授-课程）', opts: ['1:n', 'm:n', '1:1'], ans: 'm:n', exp: '一师多课 + 一课多师 → 多对多 m:n！' },
+        { id: 'b3', label: '填空3（学生-选修-课程）', opts: ['1:n', 'm:n', '1:1'], ans: 'm:n', exp: '一生多课 + 一课多生（还带成绩）→ 多对多 m:n！' }
+      ],
+      transforms: [
+        {
+          title: '3 条 1:n：单位(1) → 教师(n) / 课程(n) / 学生(n)',
+          q: '这 3 条都是「单位 1 : n 另一方」，外码「单位名称」怎么放？',
+          opts: [
+            { t: '分别塞进 教师、课程、学生 3 张表里当外码', ok: true },
+            { t: '把教师号、学号塞进「单位」表', ok: false, why: '单位是 1 端，塞不下几千个学生！永远把 1 端主码塞进 n 端！' },
+            { t: '新建 3 张关系表', ok: false, why: '1:n 全都不用新建表！' }
+          ],
+          exp: '漂亮！3 个 n 端表（教师、课程、学生）各自加一个外码「单位名称」参照「单位」！',
+          effect: { type: 'addMulti', targets: ['教师', '课程', '学生'], fk: ['单位名称'] }
+        },
+        {
+          title: '2 条 m:n：教师—讲授—课程 & 学生—选修[成绩]—课程',
+          q: '这 2 条多对多联系，会多出几张新表？',
+          opts: [
+            { t: '多建 2 张新表：「讲授」和「选修(带成绩)」', ok: true },
+            { t: '不用新建表，塞进课程表', ok: false, why: '只要看到 m:n，就必须每个 m:n 新建 1 张表！' },
+            { t: '只建 1 张「选修」表，讲授不建', ok: false, why: '讲授也是 m:n，哪怕没有联系属性也必须新建表存关联！' }
+          ],
+          exp: '速算验证：4 个实体 + 2 个 m:n = 共 6 张表！选修记得带上「成绩」！',
+          effect: {
+            type: 'newMulti',
+            tables: [
+              { name: '讲授', pk: ['教师号', '课程编号'], fk: ['教师号', '课程编号'], cols: [] },
+              { name: '选修', pk: ['学号', '课程编号'], fk: ['学号', '课程编号'], cols: ['成绩'] }
+            ]
+          }
+        }
+      ],
+      finalText: `共 6 张关系模式：
+1. 单位(单位名称, 电话) —— 主码：单位名称；外码：无
+2. 教师(教师号, 姓名, 性别, 职称, 单位名称) —— 主码：教师号；外码：单位名称
+3. 课程(编号, 课程名, 单位名称) —— 主码：编号；外码：单位名称
+4. 学生(学号, 姓名, 性别, 年龄, 单位名称) —— 主码：学号；外码：单位名称
+5. 讲授(教师号, 课程编号) —— 主码：(教师号, 课程编号)；外码：教师号、课程编号
+6. 选修(学号, 课程编号, 成绩) —— 主码：(学号, 课程编号)；外码：学号、课程编号`
+    },
+    {
+      id: 'itco', name: '第4关·IT公司(含1:1)', diff: '终极全题型 · 1:1 + 1:n + m:n',
+      rules: [
+        '每个部门只有 1 名经理（由员工担任），1 名员工最多当 1 个部门的经理 → 【1:1 管理】。',
+        '每个部门有多名员工和实习生；员工/实习生都只属 1 个部门 → 【1:n 属于】。',
+        '每个项目有 1 名负责员工，1 名员工可负责多个项目；每个项目可有多名实习生，1 名实习生只参加 1 个项目 → 【1:n】。',
+        '每名员工可参加多个项目，每个项目可有多名员工，记录【时间比】 → 【m:n 参与】。'
+      ],
+      entities: [
+        { name: '部门', pk: ['编号'], cols: ['名称', '办公地点'] },
+        { name: '员工', pk: ['编号'], cols: ['姓名', '级别'] },
+        { name: '实习生', pk: ['编号'], cols: ['姓名', '年龄'] },
+        { name: '项目', pk: ['编号'], cols: ['名称', '开始日期', '结束日期'] }
+      ],
+      svg: {
+        h: 250,
+        edges: [
+          [55, 42, 305, 42],
+          [55, 42, 55, 204],
+          [305, 42, 305, 204],
+          [55, 204, 305, 204]
+        ],
+        rects: [
+          { x: 16, y: 24, w: 78, h: 36, text: '部门' },
+          { x: 266, y: 24, w: 78, h: 36, text: '员工' },
+          { x: 16, y: 186, w: 78, h: 36, text: '实习生' },
+          { x: 266, y: 186, w: 78, h: 36, text: '项目' }
+        ],
+        diamonds: [
+          { cx: 180, cy: 42, text: '管理/属于', rx: 36 },
+          { cx: 55, cy: 122, text: '属于', rx: 30 },
+          { cx: 305, cy: 122, text: '负责/参与', sub: '时间比', rx: 38 },
+          { cx: 180, cy: 204, text: '参加', rx: 30 }
+        ],
+        labels: [
+          { x: 180, y: 15, blankId: 'b1' },
+          { x: 180, y: 176, blankId: 'b2' },
+          { x: 242, y: 122, blankId: 'b3' }
+        ]
+      },
+      blanks: [
+        { id: 'b1', label: '填空1（部门经理 联系）', opts: ['1:1', '1:n', 'm:n'], ans: '1:1', exp: '1 个部门只有 1 个经理，1 人最多管 1 个部门 → 典型的 1:1 联系！' },
+        { id: 'b2', label: '填空2（实习生-参加-项目）', opts: ['n:1', 'm:n', '1:1'], ans: 'n:1', exp: '1 个项目多名实习生，1 名实习生只参加 1 个项目 → 实习生(n) : 项目(1)！' },
+        { id: 'b3', label: '填空3（员工-参与-项目）', opts: ['1:n', 'm:n', '1:1'], ans: 'm:n', exp: '1 名员工参与多个项目，1 个项目多名员工，还带「时间比」→ 多对多 m:n！' }
+      ],
+      transforms: [
+        {
+          title: '联系①：部门 (1) — 管理 — (1) 员工（1:1 联系）',
+          q: '1 : 1 联系怎么转表？',
+          opts: [
+            { t: '不建新表，把「经理编号」塞进「部门」表当外码', ok: true },
+            { t: '必须新建一张「管理」表', ok: false, why: '1:1 不需要建新表！任选一方（通常放部门表里叫经理编号，参照员工）塞外码即可！' }
+          ],
+          exp: '记住：1:1 任选一方塞外码！放进「部门」表起名「经理编号」(参照员工编号)最干净，顺便把「部门编号」放进「员工」(1:n属于)！',
+          effect: { type: 'itStep1' }
+        },
+        {
+          title: '联系②：实习生 (n:1 部门、n:1 项目) & 项目 (n:1 负责人)',
+          q: '这几个 1:n 怎么塞外码？',
+          opts: [
+            { t: '实习生塞「部门编号、项目编号」；项目塞「负责人编号」', ok: true },
+            { t: '把实习生编号塞进项目表', ok: false, why: '1 个项目有多名实习生，项目是 1 端、实习生是 n 端，外码必须塞进 n 端（实习生）！' }
+          ],
+          exp: '全中！n 端接外码：实习生接「部门编号、项目编号」，项目接「负责人编号(参照员工)」！',
+          effect: { type: 'itStep2' }
+        },
+        {
+          title: '联系③：员工 (m) — 参与[时间比] — (n) 项目',
+          q: '员工与项目的 m:n 参与联系怎么处理？',
+          opts: [
+            { t: '新建「员工参与(员工编号, 项目编号, 时间比)」表', ok: true },
+            { t: '把时间比塞进员工表', ok: false, why: 'm:n 必须新建表！连同联系属性「时间比」一起放进新表！' }
+          ],
+          exp: '🎉 终极关通关！1:1、1:n、m:n 三种套路你全打通了，考场换什么业务都能秒！',
+          effect: { type: 'new', table: { name: '员工参与', pk: ['员工编号', '项目编号'], fk: ['员工编号', '项目编号'], cols: ['时间比'] } }
+        }
+      ],
+      finalText: `1. 部门(编号, 名称, 办公地点, 经理编号) —— 主码：编号；外码：经理编号(参照员工)
+2. 员工(编号, 姓名, 级别, 部门编号) —— 主码：编号；外码：部门编号(参照部门)
+3. 实习生(编号, 姓名, 年龄, 部门编号, 项目编号) —— 主码：编号；外码：部门编号、项目编号
+4. 项目(编号, 名称, 开始日期, 结束日期, 负责人编号) —— 主码：编号；外码：负责人编号(参照员工)
+5. 员工参与(员工编号, 项目编号, 时间比) —— 主码：(员工编号, 项目编号)；外码：员工编号、项目编号`
+    }
+  ];
+
+  // Ephemeral session state for current E-R level
+  let erStep = 1; // 1 = SVG填空, 2 = 组装关系表, 3 = 考场满分抄写
+  let erFilled = {}; // blankId -> true
+  let erActiveBlank = null;
+  let erBlankFeedback = null; // { ok, msg }
+  let erTransIdx = 0;
+  let erTransDone = {}; // idx -> true
+  let erTransFeedback = null; // { ok, msg }
+
+  function resetErProgress(lvIdx) {
+    S.erLv = lvIdx; save();
+    const lv = ER_LEVELS[lvIdx];
+    erStep = 1;
+    erFilled = {};
+    erActiveBlank = lv.blanks[0].id;
+    erBlankFeedback = null;
+    erTransIdx = 0;
+    erTransDone = {};
+    erTransFeedback = null;
+  }
+
+  function buildCurrentTables(lv) {
+    // Deep clone base entities
+    const tbls = lv.entities.map((e) => ({
+      name: e.name, pk: e.pk.slice(), fk: [], cols: e.cols.slice(), addedFk: [], addedCols: [], isNew: false
+    }));
+    const findT = (n) => tbls.find((t) => t.name === n);
+    lv.transforms.forEach((tr, idx) => {
+      if (!erTransDone[idx]) return;
+      const ef = tr.effect;
+      if (ef.type === 'new') {
+        tbls.push({ name: ef.table.name, pk: ef.table.pk.slice(), fk: ef.table.fk.slice(), cols: ef.table.cols.slice(), addedFk: [], addedCols: [], isNew: true });
+      } else if (ef.type === 'newMulti') {
+        ef.tables.forEach((nt) => tbls.push({ name: nt.name, pk: nt.pk.slice(), fk: nt.fk.slice(), cols: nt.cols.slice(), addedFk: [], addedCols: [], isNew: true }));
+      } else if (ef.type === 'add') {
+        const t = findT(ef.target);
+        if (t) { t.fk.push(...ef.fk); t.addedFk.push(...ef.fk); t.cols.push(...ef.cols); t.addedCols.push(...ef.cols); }
+      } else if (ef.type === 'addMulti') {
+        ef.targets.forEach((tn) => {
+          const t = findT(tn);
+          if (t) { t.fk.push(...ef.fk); t.addedFk.push(...ef.fk); }
+        });
+      } else if (ef.type === 'itStep1') {
+        const d = findT('部门'), emp = findT('员工');
+        if (d) { d.fk.push('经理编号'); d.addedFk.push('经理编号'); }
+        if (emp) { emp.fk.push('部门编号'); emp.addedFk.push('部门编号'); }
+      } else if (ef.type === 'itStep2') {
+        const intern = findT('实习生'), proj = findT('项目');
+        if (intern) { intern.fk.push('部门编号', '项目编号'); intern.addedFk.push('部门编号', '项目编号'); }
+        if (proj) { proj.fk.push('负责人编号'); proj.addedFk.push('负责人编号'); }
+      }
+    });
+    return tbls;
+  }
+
+  function renderErSvg(lv) {
+    const s = lv.svg;
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    const stroke = isDark ? '#64748b' : '#475569';
+    const rectFill = isDark ? '#1e293b' : '#ffffff';
+    const rectStroke = isDark ? '#60a5fa' : '#2563eb';
+    const diaFill = isDark ? '#1e3a5f' : '#eff6ff';
+    const txtColor = isDark ? '#f1f5f9' : '#0f172a';
+    const subColor = isDark ? '#94a3b8' : '#64748b';
+
+    const edges = s.edges.map(([x1, y1, x2, y2]) =>
+      `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${stroke}" stroke-width="2" />`
+    ).join('');
+
+    const rects = s.rects.map((r) => {
+      if (r.blankId) {
+        const b = lv.blanks.find((x) => x.id === r.blankId);
+        const ok = !!erFilled[r.blankId];
+        const act = erActiveBlank === r.blankId;
+        const fill = ok ? (isDark ? '#064e3b' : '#d1fae5') : (act ? (isDark ? '#78350f' : '#fef3c7') : rectFill);
+        const st = ok ? '#059669' : '#d97706';
+        const label = ok ? b.ans : b.label.split('（')[0] + ' ?';
+        return `<g class="er-blank-btn" data-erblank="${r.blankId}">
+          <rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="7" fill="${fill}" stroke="${st}" stroke-width="${act ? 3 : 2}" stroke-dasharray="${ok ? '' : '5,3'}" />
+          <text x="${r.x + r.w/2}" y="${r.y + r.h/2 + 5}" text-anchor="middle" font-size="13" font-weight="800" fill="${ok ? '#059669' : '#d97706'}">${label}</text>
+        </g>`;
+      }
+      return `<g>
+        <rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="7" fill="${rectFill}" stroke="${rectStroke}" stroke-width="2" />
+        <text x="${r.x + r.w/2}" y="${r.y + r.h/2 + 5}" text-anchor="middle" font-size="13.5" font-weight="800" fill="${txtColor}">${r.text}</text>
+      </g>`;
+    }).join('');
+
+    const diamonds = s.diamonds.map((d) => {
+      const rx = d.rx || 36, ry = 18;
+      const pts = `${d.cx},${d.cy - ry} ${d.cx + rx},${d.cy} ${d.cx},${d.cy + ry} ${d.cx - rx},${d.cy}`;
+      const sub = d.sub ? `<text x="${d.cx}" y="${d.cy + ry + 13}" text-anchor="middle" font-size="10.5" font-weight="700" fill="${subColor}">[${d.sub}]</text>` : '';
+      return `<g>
+        <polygon points="${pts}" fill="${diaFill}" stroke="${rectStroke}" stroke-width="1.8" />
+        <text x="${d.cx}" y="${d.cy + 4}" text-anchor="middle" font-size="11" font-weight="800" fill="${txtColor}">${d.text}</text>
+        ${sub}
+      </g>`;
+    }).join('');
+
+    const labels = s.labels.map((l) => {
+      if (l.blankId) {
+        const b = lv.blanks.find((x) => x.id === l.blankId);
+        const ok = !!erFilled[l.blankId];
+        const act = erActiveBlank === l.blankId;
+        const txt = ok ? b.ans : '?';
+        const w = Math.max(28, txt.length * 10 + 14);
+        const fill = ok ? '#059669' : (act ? '#d97706' : '#f59e0b');
+        return `<g class="er-blank-btn" data-erblank="${l.blankId}">
+          <rect x="${l.x - w/2}" y="${l.y - 12}" width="${w}" height="22" rx="11" fill="${fill}" stroke="#fff" stroke-width="${act ? 2.5 : 1.5}" />
+          <text x="${l.x}" y="${l.y + 3}" text-anchor="middle" font-size="12" font-weight="900" fill="#ffffff">${txt}</text>
+        </g>`;
+      }
+      return `<text x="${l.x}" y="${l.y}" text-anchor="middle" font-size="13" font-weight="900" fill="${rectStroke}">${l.text}</text>`;
+    }).join('');
+
+    return `<div class="er-svg-wrap"><svg viewBox="0 0 360 ${s.h}">${edges}${rects}${diamonds}${labels}</svg></div>`;
+  }
+
+  function renderErLab() {
+    const root = views.er;
+    const lvIdx = Math.min(S.erLv || 0, ER_LEVELS.length - 1);
+    const lv = ER_LEVELS[lvIdx];
+    if (!erActiveBlank || !lv.blanks.some((b) => b.id === erActiveBlank)) {
+      erActiveBlank = lv.blanks[0].id;
+    }
+
+    const pillsHTML = ER_LEVELS.map((item, idx) =>
+      `<button type="button" class="pill ${idx === lvIdx ? 'active' : ''} ${(S.erDone && S.erDone[item.id]) ? 'done-dot' : ''}" data-erlv="${idx}">${item.name}</button>`
+    ).join('');
+
+    const step1Done = lv.blanks.every((b) => erFilled[b.id]);
+    const step2Done = lv.transforms.every((_, i) => erTransDone[i]);
+
+    const rulesHTML = lv.rules.map((r) => `<div style="margin-bottom:4px;">• ${r}</div>`).join('');
+    const entHTML = lv.entities.map((e) =>
+      `<div style="margin-bottom:3px;font-size:12.5px;"><b>${e.name}</b>(<span class="col-pk">${e.pk.join(',')}</span>, ${e.cols.join(', ')})</div>`
+    ).join('');
+
+    let bodyHTML = '';
+
+    if (erStep === 1) {
+      const ab = lv.blanks.find((b) => b.id === erActiveBlank) || lv.blanks[0];
+      const abDone = !!erFilled[ab.id];
+      const blankTabs = lv.blanks.map((b, i) => {
+        const ok = !!erFilled[b.id];
+        return `<button type="button" class="mini-tab ${b.id === ab.id ? 'active' : ''}" data-erblank="${b.id}">${ok ? '✅' : '❓'} 空${i + 1}</button>`;
+      }).join('');
+
+      bodyHTML = `
+        <div class="sec-label">第 1 关 · 点图里橙色「?」或下方空位，选出答案</div>
+        ${renderErSvg(lv)}
+        <div class="mini-tabs">${blankTabs}</div>
+        <div class="step-item">
+          <strong>当前在做：${ab.label}</strong>
+          <div class="muted">口诀：按住左边 1 个，问右边有几个 → 数字写右头！</div>
+          <div class="er-chip-grid">
+            ${ab.opts.map((opt) => {
+              const cls = (abDone && opt === ab.ans) ? 'ok' : '';
+              return `<button type="button" class="er-chip ${cls}" data-eropt="${opt}">${opt}</button>`;
+            }).join('')}
+          </div>
+          ${erBlankFeedback ? `<div class="${erBlankFeedback.ok ? 'exp-box' : 'reveal-box'}" style="${erBlankFeedback.ok ? '' : 'border-color:var(--red);background:var(--red-soft);'}">${erBlankFeedback.msg}</div>` : ''}
+        </div>
+        ${step1Done ? `<div class="btn-row"><button type="button" class="btn btn-green" id="er-go-s2">🎉 图形全填对！进第 2 关：装表 →</button></div>` : ''}
+      `;
+    } else if (erStep === 2) {
+      const tr = lv.transforms[erTransIdx] || lv.transforms[0];
+      const isTrDone = !!erTransDone[erTransIdx];
+      const tbls = buildCurrentTables(lv);
+
+      const tblCardsHTML = tbls.map((t) => {
+        const pkSet = new Set(t.pk);
+        const fkSet = new Set(t.fk);
+        const addFkSet = new Set(t.addedFk);
+        const addColSet = new Set(t.addedCols);
+        const chips = [];
+        t.pk.forEach((c) => chips.push(`<span class="col-pk">${c}${fkSet.has(c) ? '(主/外)' : '(主)'}</span>`));
+        t.fk.forEach((c) => {
+          if (!pkSet.has(c)) chips.push(`<span class="col-fk">${c}(外码${addFkSet.has(c) ? '✨' : ''})</span>`);
+        });
+        t.cols.forEach((c) => {
+          chips.push(addColSet.has(c) ? `<span class="col-new">${c}✨</span>` : `<span class="col-norm">${c}</span>`);
+        });
+        const cardCls = t.isNew ? 'new-tbl' : (t.addedFk.length ? 'mod-tbl' : '');
+        const tag = t.isNew ? '<span class="badge b-green" style="margin-left:6px;">新建表</span>' : (t.addedFk.length ? '<span class="badge b-amber" style="margin-left:6px;">已塞入外码</span>' : '');
+        return `<div class="tbl-card ${cardCls}">
+          <div style="font-weight:800;margin-bottom:4px;">${t.name}${tag}</div>
+          <div>${chips.join('')}</div>
+        </div>`;
+      }).join('');
+
+      bodyHTML = `
+        <div class="sec-label">第 2 关 · 把每条联系装进表里（进度 ${Object.keys(erTransDone).length}/${lv.transforms.length}）</div>
+        <div class="step-item" style="border-color:var(--primary);">
+          <div class="badge b-blue" style="margin-bottom:6px;">${tr.title}</div>
+          <div style="font-weight:800;margin-bottom:8px;">${tr.q}</div>
+          ${tr.opts.map((o, oi) => {
+            const cls = (isTrDone && o.ok) ? 'correct' : '';
+            return `<button type="button" class="opt-btn ${cls}" data-ertropt="${oi}">
+              <span class="opt-key">${['A','B','C'][oi]}</span>
+              <span>${o.t}</span>
+            </button>`;
+          }).join('')}
+          ${erTransFeedback ? `<div class="${erTransFeedback.ok ? 'exp-box' : 'reveal-box'}" style="${erTransFeedback.ok ? '' : 'border-color:var(--red);background:var(--red-soft);'}">${erTransFeedback.msg}</div>` : ''}
+          ${isTrDone && erTransIdx < lv.transforms.length - 1 ? `<div class="btn-row"><button type="button" class="btn btn-primary" id="er-next-tr">处理下一条联系 →</button></div>` : ''}
+          ${step2Done ? `<div class="btn-row"><button type="button" class="btn btn-green" id="er-go-s3">🏆 全部装表完成！看考场满分抄写 →</button></div>` : ''}
+        </div>
+        <div class="sec-label">实时生成的当前关系表（共 ${tbls.length} 张）</div>
+        ${tblCardsHTML}
+      `;
+    } else {
+      bodyHTML = `
+        <div class="sec-label">🏆 本关考场满分抄写格式（直接照着背！）</div>
+        <pre class="code">${esc(lv.finalText)}</pre>
+        <div class="btn-row">
+          <button type="button" class="btn btn-soft" id="er-retry">🔄 重练本关</button>
+          <button type="button" class="btn btn-primary" id="er-next-lv">${lvIdx < ER_LEVELS.length - 1 ? '下一关 →' : '🎉 回到第1关'}</button>
+        </div>
+      `;
+    }
+
+    root.innerHTML = `
+      <div class="pills">${pillsHTML}</div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span class="badge b-blue">${lv.diff}</span>
+          <span class="muted">14分大题实战</span>
+        </div>
+        <div class="card-title">${lv.name}</div>
+        <div class="step-item" style="margin:8px 0;font-size:13px;">
+          <strong>📋 业务规则：</strong>
+          ${rulesHTML}
+          <div style="margin-top:6px;padding-top:6px;border-top:1px dashed var(--border);">
+            <strong>📦 已知实体（蓝字下划线=主码）：</strong>
+            ${entHTML}
+          </div>
+        </div>
+        <div class="er-step-bar">
+          <button type="button" class="er-step-pill ${erStep === 1 ? 'active' : ''} ${step1Done ? 'done' : ''}" data-erstep="1">1. 看图填空</button>
+          <button type="button" class="er-step-pill ${erStep === 2 ? 'active' : ''} ${step2Done ? 'done' : ''}" data-erstep="2">2. 装外码/建表</button>
+          <button type="button" class="er-step-pill ${erStep === 3 ? 'active' : ''} ${step2Done ? 'done' : ''}" data-erstep="3">3. 满分格式</button>
+        </div>
+        ${bodyHTML}
+      </div>
+    `;
+
+    // Bind events
+    root.querySelectorAll('[data-erlv]').forEach((b) => {
+      b.onclick = () => { resetErProgress(Number(b.dataset.erlv)); renderErLab(); };
+    });
+    root.querySelectorAll('[data-erstep]').forEach((b) => {
+      b.onclick = () => { erStep = Number(b.dataset.erstep); erBlankFeedback = null; erTransFeedback = null; renderErLab(); };
+    });
+    root.querySelectorAll('[data-erblank]').forEach((b) => {
+      b.onclick = () => { erActiveBlank = b.dataset.erblank; erBlankFeedback = null; renderErLab(); };
+    });
+    root.querySelectorAll('[data-eropt]').forEach((b) => {
+      b.onclick = () => {
+        const ab = lv.blanks.find((x) => x.id === erActiveBlank);
+        const val = b.dataset.eropt;
+        if (val === ab.ans) {
+          erFilled[ab.id] = true;
+          erBlankFeedback = { ok: true, msg: `<strong>✅ 填对了！</strong>${ab.exp}` };
+          const nextUnfilled = lv.blanks.find((x) => !erFilled[x.id]);
+          if (nextUnfilled) erActiveBlank = nextUnfilled.id;
+        } else {
+          erBlankFeedback = { ok: false, msg: `<strong>❌ 不对哦：</strong>再读一遍规则——${ab.exp}` };
+        }
+        renderErLab();
+      };
+    });
+    const goS2 = document.getElementById('er-go-s2');
+    if (goS2) goS2.onclick = () => { erStep = 2; erTransIdx = 0; erTransFeedback = null; renderErLab(); };
+
+    root.querySelectorAll('[data-ertropt]').forEach((b) => {
+      b.onclick = () => {
+        const tr = lv.transforms[erTransIdx];
+        const opt = tr.opts[Number(b.dataset.ertropt)];
+        if (opt.ok) {
+          erTransDone[erTransIdx] = true;
+          erTransFeedback = { ok: true, msg: `<strong>✅ 完全正确！看下面表的变化：</strong>${tr.exp}` };
+          if (lv.transforms.every((_, i) => erTransDone[i])) {
+            if (!S.erDone) S.erDone = {};
+            S.erDone[lv.id] = true; save(); updateTopStats();
+          }
+        } else {
+          erTransFeedback = { ok: false, msg: `<strong>❌ 再想想：</strong>${opt.why}` };
+        }
+        renderErLab();
+      };
+    });
+    const nextTr = document.getElementById('er-next-tr');
+    if (nextTr) nextTr.onclick = () => { erTransIdx++; erTransFeedback = null; renderErLab(); };
+    const goS3 = document.getElementById('er-go-s3');
+    if (goS3) goS3.onclick = () => { erStep = 3; renderErLab(); };
+    const retry = document.getElementById('er-retry');
+    if (retry) retry.onclick = () => { resetErProgress(lvIdx); renderErLab(); };
+    const nextLv = document.getElementById('er-next-lv');
+    if (nextLv) nextLv.onclick = () => { resetErProgress((lvIdx + 1) % ER_LEVELS.length); renderErLab(); };
   }
 
   // ===== Helpers =====
