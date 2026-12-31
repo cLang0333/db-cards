@@ -59,16 +59,17 @@
       overscroll-behavior-y: none;
     }
     body {
-      padding-top: env(safe-area-inset-top);
+      padding-top: 0;
       padding-bottom: calc(74px + env(safe-area-inset-bottom));
       min-height: 100vh;
     }
-    .app-wrap { max-width: 520px; margin: 0 auto; padding: 10px 14px 18px; }
+    .app-wrap { max-width: 520px; margin: 0 auto; padding: 0 14px 18px; }
 
     /* Header */
     .topbar {
       display: flex; align-items: center; justify-content: space-between;
-      padding: 6px 2px 10px; position: sticky; top: env(safe-area-inset-top);
+      padding: calc(env(safe-area-inset-top) + 8px) 2px 10px;
+      position: sticky; top: 0;
       background: var(--bg); z-index: 20;
     }
     .brand { display: flex; align-items: center; gap: 9px; }
@@ -269,6 +270,26 @@
     .er-step-pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
     .er-step-pill.done { border-color: var(--green); color: var(--green); }
     .er-step-pill.active.done { background: var(--green); color: #fff; border-color: var(--green); }
+    .er-textarea {
+      width: 100%; min-height: 185px; padding: 11px 12px;
+      border-radius: 12px; border: 1.5px solid var(--border);
+      background: var(--soft); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", monospace;
+      font-size: 14px; line-height: 1.65; resize: vertical; outline: none;
+    }
+    .er-textarea:focus { border-color: var(--primary); background: var(--card); }
+    .quick-bar { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 8px; }
+    .quick-key {
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+      border-radius: 8px; padding: 4px 9px; font-size: 12.5px; font-weight: 700; cursor: pointer;
+    }
+    .quick-key:active { background: var(--primary-soft); }
+    .grade-row {
+      border-radius: 10px; padding: 9px 11px; margin-bottom: 7px; font-size: 13px;
+      border: 1px solid var(--border); background: var(--soft);
+    }
+    .grade-row.pass { border-color: var(--green); background: var(--green-soft); }
+    .grade-row.fail { border-color: var(--red); background: var(--red-soft); }
 
     /* Toggle bar */
     .mode-bar {
@@ -1456,13 +1477,16 @@ GROUP BY major;`
   ];
 
   // Ephemeral session state for current E-R level
-  let erStep = 1; // 1 = SVG填空, 2 = 组装关系表, 3 = 考场满分抄写
+  let erStep = 1; // 1 = SVG填空, 2 = 组装关系表, 3 = 亲手写表+智能批改
   let erFilled = {}; // blankId -> true
   let erActiveBlank = null;
   let erBlankFeedback = null; // { ok, msg }
   let erTransIdx = 0;
   let erTransDone = {}; // idx -> true
   let erTransFeedback = null; // { ok, msg }
+  let erUserDrafts = {}; // lvId -> textarea text
+  let erGradeResult = null;
+  let erShowRef = false;
 
   function resetErProgress(lvIdx) {
     S.erLv = lvIdx; save();
@@ -1474,6 +1498,108 @@ GROUP BY major;`
     erTransIdx = 0;
     erTransDone = {};
     erTransFeedback = null;
+    erGradeResult = null;
+    erShowRef = false;
+  }
+
+  function getExpectedFinalTables(lv) {
+    // Compute full expected tables regardless of erTransDone
+    const saved = erTransDone;
+    const allDone = {};
+    lv.transforms.forEach((_, i) => { allDone[i] = true; });
+    erTransDone = allDone;
+    const res = buildCurrentTables(lv);
+    erTransDone = saved;
+    return res;
+  }
+
+  function gradeUserErText(lv, rawText) {
+    const norm = (s) => String(s || '')
+      .replace(/[（【\[]/g, '(').replace(/[）】\]]/g, ')')
+      .replace(/[，、；：]/g, (m) => ({ '，': ',', '、': ',', '；': ';', '：': ':' }[m]))
+      .replace(/\s+/g, '');
+    const lines = String(rawText || '').split(/\n+/).map((l) => l.trim()).filter(Boolean);
+    const expected = getExpectedFinalTables(lv);
+    const details = [];
+    let scoreSum = 0;
+    const perTblMax = 14 / expected.length;
+
+    expected.forEach((t) => {
+      // Find matching line: prefer exact table name before '(', else line containing all pk + fk
+      const reqCols = [...new Set([...t.pk, ...t.fk, ...t.cols])];
+      let matchedLine = lines.find((l) => {
+        const nl = norm(l);
+        return nl.includes(t.name + '(') || nl.startsWith(t.name + '(') || new RegExp(`(^|[.、）\\)])${t.name}\\(`).test(nl);
+      });
+      if (!matchedLine && t.isNew) {
+        // Allow user to name m:n table slightly differently if all required cols are in parentheses
+        matchedLine = lines.find((l) => {
+          const nl = norm(l);
+          const m = nl.match(/\(([^)]+)\)/);
+          if (!m) return false;
+          const inside = m[1];
+          return t.pk.every((c) => inside.includes(c)) && lines.every((ol) => ol === l || !norm(ol).includes(t.name + '('));
+        });
+      }
+
+      if (!matchedLine) {
+        details.push({
+          name: t.name, pass: false,
+          msg: `❌ 漏写了「${t.name}」表！${t.isNew ? '（别忘了 m:n 联系必须新建一张表！）' : ''}`
+        });
+        return;
+      }
+
+      const nl = norm(matchedLine);
+      const firstParen = nl.match(/\(([^)]+)\)/);
+      const attrPart = firstParen ? firstParen[1] : nl;
+      const tailPart = firstParen ? nl.slice(nl.indexOf(firstParen[0]) + firstParen[0].length) : nl;
+
+      const missingCols = reqCols.filter((c) => !attrPart.includes(c));
+      const issues = [];
+      if (missingCols.length) {
+        const missingFk = missingCols.filter((c) => t.fk.includes(c));
+        const missingOther = missingCols.filter((c) => !t.fk.includes(c));
+        if (missingFk.length) issues.push(`漏塞外码：${missingFk.join('、')}`);
+        if (missingOther.length) issues.push(`漏写属性：${missingOther.join('、')}`);
+      }
+
+      // Check PK mention
+      const hasPkLabel = /主码|主键/.test(tailPart);
+      if (!hasPkLabel) {
+        issues.push(`没标「主码：${t.pk.join(',')}」`);
+      } else {
+        const pkSeg = tailPart.split(/外码|外键/)[0] || tailPart;
+        const missingPk = t.pk.filter((c) => !pkSeg.includes(c));
+        if (missingPk.length) issues.push(`主码漏写：${missingPk.join('、')}`);
+      }
+
+      // Check FK mention
+      if (t.fk.length > 0) {
+        const hasFkLabel = /外码|外键/.test(tailPart);
+        if (!hasFkLabel) {
+          issues.push(`没标「外码：${t.fk.join('、')}」`);
+        } else {
+          const fkSeg = tailPart.slice(tailPart.search(/外码|外键/));
+          const missingFkLbl = t.fk.filter((c) => !fkSeg.includes(c));
+          if (missingFkLbl.length) issues.push(`外码漏标：${missingFkLbl.join('、')}`);
+        }
+      }
+
+      if (issues.length === 0) {
+        scoreSum += perTblMax;
+        details.push({ name: t.name, pass: true, msg: `✅ 「${t.name}」表：属性、主码、外码全部满分！` });
+      } else {
+        // Partial credit if table exists and has most cols
+        const ratio = Math.max(0.25, 1 - issues.length * 0.35);
+        scoreSum += perTblMax * ratio;
+        details.push({ name: t.name, pass: false, msg: `⚠️ 「${t.name}」表：${issues.join('；')}` });
+      }
+    });
+
+    const total = Math.round(scoreSum);
+    const allPass = details.every((d) => d.pass);
+    return { total: allPass ? 14 : Math.min(13, total), allPass, details };
   }
 
   function buildCurrentTables(lv) {
@@ -1660,18 +1786,41 @@ GROUP BY major;`
           }).join('')}
           ${erTransFeedback ? `<div class="${erTransFeedback.ok ? 'exp-box' : 'reveal-box'}" style="${erTransFeedback.ok ? '' : 'border-color:var(--red);background:var(--red-soft);'}">${erTransFeedback.msg}</div>` : ''}
           ${isTrDone && erTransIdx < lv.transforms.length - 1 ? `<div class="btn-row"><button type="button" class="btn btn-primary" id="er-next-tr">处理下一条联系 →</button></div>` : ''}
-          ${step2Done ? `<div class="btn-row"><button type="button" class="btn btn-green" id="er-go-s3">🏆 全部装表完成！看考场满分抄写 →</button></div>` : ''}
+          ${step2Done ? `<div class="btn-row"><button type="button" class="btn btn-green" id="er-go-s3">✍️ 理解了！去第 3 关亲手默写批改 →</button></div>` : ''}
         </div>
         <div class="sec-label">实时生成的当前关系表（共 ${tbls.length} 张）</div>
         ${tblCardsHTML}
       `;
     } else {
+      const draft = erUserDrafts[lv.id] || '';
+      const expTbls = getExpectedFinalTables(lv);
+      const quickKeys = ['(', ')', '，', '主码：', '外码：', '无', ...lv.entities.map((e) => e.name)];
+      const gradeHTML = erGradeResult ? `
+        <div style="margin-top:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <span class="badge ${erGradeResult.allPass ? 'b-green' : 'b-amber'}">${erGradeResult.allPass ? '🎉 满分通关！真考稳拿 14 分！' : '📝 批改结果（看哪张表漏了直接改）'}</span>
+            <strong style="font-size:16px;color:${erGradeResult.allPass ? 'var(--green)' : 'var(--amber)'};">${erGradeResult.total} / 14 分</strong>
+          </div>
+          ${erGradeResult.details.map((d) => `<div class="grade-row ${d.pass ? 'pass' : 'fail'}">${d.msg}</div>`).join('')}
+        </div>
+      ` : '';
+
       bodyHTML = `
-        <div class="sec-label">🏆 本关考场满分抄写格式（直接照着背！）</div>
-        <pre class="code">${esc(lv.finalText)}</pre>
+        <div class="sec-label">第 3 关 · 考场实战手写（共 ${expTbls.length} 张表，一行写 1 张）</div>
+        <div class="muted" style="margin-bottom:6px;">格式示例：<code class="inl">导游(工号,姓名,等级,线路编号) 主码：工号 外码：线路编号</code></div>
+        <div class="quick-bar">
+          ${quickKeys.map((k) => `<button type="button" class="quick-key" data-qins="${k}">${k}</button>`).join('')}
+        </div>
+        <textarea id="er-textarea" class="er-textarea" placeholder="在这里亲手写出全部 ${expTbls.length} 张关系模式（每行 1 张表，标清主码和外码）...">${escRaw(draft)}</textarea>
         <div class="btn-row">
-          <button type="button" class="btn btn-soft" id="er-retry">🔄 重练本关</button>
-          <button type="button" class="btn btn-primary" id="er-next-lv">${lvIdx < ER_LEVELS.length - 1 ? '下一关 →' : '🎉 回到第1关'}</button>
+          <button type="button" class="btn btn-primary" id="er-grade-btn">🤖 交卷批改打分</button>
+          <button type="button" class="btn btn-soft" id="er-ref-btn">${erShowRef ? '🙈 隐藏答案' : '👀 对照标准答案'}</button>
+        </div>
+        ${gradeHTML}
+        ${erShowRef ? `<div class="sec-label" style="margin-top:12px;">🎯 考场官方标准抄写版</div><pre class="code">${esc(lv.finalText)}</pre>` : ''}
+        <div class="btn-row" style="margin-top:12px;">
+          <button type="button" class="btn btn-soft" id="er-clear-draft">🗑️ 清空重写</button>
+          <button type="button" class="btn btn-green" id="er-next-lv">${lvIdx < ER_LEVELS.length - 1 ? '下一关 →' : '🎉 回到第1关'}</button>
         </div>
       `;
     }
@@ -1694,8 +1843,8 @@ GROUP BY major;`
         </div>
         <div class="er-step-bar">
           <button type="button" class="er-step-pill ${erStep === 1 ? 'active' : ''} ${step1Done ? 'done' : ''}" data-erstep="1">1. 看图填空</button>
-          <button type="button" class="er-step-pill ${erStep === 2 ? 'active' : ''} ${step2Done ? 'done' : ''}" data-erstep="2">2. 装外码/建表</button>
-          <button type="button" class="er-step-pill ${erStep === 3 ? 'active' : ''} ${step2Done ? 'done' : ''}" data-erstep="3">3. 满分格式</button>
+          <button type="button" class="er-step-pill ${erStep === 2 ? 'active' : ''} ${step2Done ? 'done' : ''}" data-erstep="2">2. 选外码</button>
+          <button type="button" class="er-step-pill ${erStep === 3 ? 'active' : ''} ${(S.erDone && S.erDone[lv.id]) ? 'done' : ''}" data-erstep="3">3. ✍️ 亲手写表</button>
         </div>
         ${bodyHTML}
       </div>
@@ -1749,14 +1898,48 @@ GROUP BY major;`
     const nextTr = document.getElementById('er-next-tr');
     if (nextTr) nextTr.onclick = () => { erTransIdx++; erTransFeedback = null; renderErLab(); };
     const goS3 = document.getElementById('er-go-s3');
-    if (goS3) goS3.onclick = () => { erStep = 3; renderErLab(); };
-    const retry = document.getElementById('er-retry');
-    if (retry) retry.onclick = () => { resetErProgress(lvIdx); renderErLab(); };
+    if (goS3) goS3.onclick = () => { erStep = 3; erGradeResult = null; renderErLab(); };
+
+    const ta = document.getElementById('er-textarea');
+    if (ta) {
+      ta.oninput = () => { erUserDrafts[lv.id] = ta.value; };
+      root.querySelectorAll('[data-qins]').forEach((b) => {
+        b.onclick = () => {
+          const ins = b.dataset.qins;
+          const start = ta.selectionStart ?? ta.value.length;
+          const end = ta.selectionEnd ?? ta.value.length;
+          ta.value = ta.value.slice(0, start) + ins + ta.value.slice(end);
+          erUserDrafts[lv.id] = ta.value;
+          ta.focus();
+          ta.selectionStart = ta.selectionEnd = start + ins.length;
+        };
+      });
+    }
+    const gradeBtn = document.getElementById('er-grade-btn');
+    if (gradeBtn) {
+      gradeBtn.onclick = () => {
+        const val = ta ? ta.value : (erUserDrafts[lv.id] || '');
+        erUserDrafts[lv.id] = val;
+        erGradeResult = gradeUserErText(lv, val);
+        if (erGradeResult.allPass) {
+          if (!S.erDone) S.erDone = {};
+          S.erDone[lv.id] = true; save(); updateTopStats();
+        }
+        renderErLab();
+      };
+    }
+    const refBtn = document.getElementById('er-ref-btn');
+    if (refBtn) refBtn.onclick = () => { erShowRef = !erShowRef; renderErLab(); };
+    const clrBtn = document.getElementById('er-clear-draft');
+    if (clrBtn) clrBtn.onclick = () => { erUserDrafts[lv.id] = ''; erGradeResult = null; renderErLab(); };
     const nextLv = document.getElementById('er-next-lv');
     if (nextLv) nextLv.onclick = () => { resetErProgress((lvIdx + 1) % ER_LEVELS.length); renderErLab(); };
   }
 
   // ===== Helpers =====
+  function escRaw(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
   function esc(s) {
     return String(s)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
